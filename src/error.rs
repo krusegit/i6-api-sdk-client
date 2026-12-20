@@ -29,7 +29,7 @@ pub enum Error<E = Infallible> {
         /// Response body (lossily decoded as UTF-8).
         body: String,
     },
-    /// The base URL is not a valid `http://` URL.
+    /// The base URL is not a valid `https://` or `http://` URL.
     InvalidBaseUrl(String),
 }
 

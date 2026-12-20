@@ -12,7 +12,11 @@ use crate::{Error, OperationError};
 /// Response header carrying the error type name (AWS restJson1 convention).
 const ERROR_TYPE_HEADER: &str = "x-amzn-errortype";
 
-/// Client for the i6 proxy, speaking cleartext HTTP/2 with prior knowledge.
+/// Client for the i6 proxy.
+///
+/// Uses a default [`reqwest::Client`]: `https://` base URLs use TLS (rustls,
+/// verified against the operating system's trust store; ALPN negotiates
+/// HTTP/2 or HTTP/1.1), `http://` base URLs use cleartext HTTP/1.1.
 ///
 /// Cheap to clone (the underlying [`reqwest::Client`] is reference counted).
 /// Typed per-API views are obtained through the generated accessors, e.g.
@@ -26,11 +30,12 @@ pub struct I6Client {
 }
 
 impl I6Client {
-    /// Creates a client for the proxy at `base_url` (e.g. `http://127.0.0.1:8080`).
+    /// Creates a client for the proxy at `base_url` (e.g. `https://localhost:8443`).
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidBaseUrl`] if `base_url` is not a plain `http://` URL, or
+    /// [`Error::InvalidBaseUrl`] if `base_url` is not an `https://` or `http://`
+    /// URL with a host and without credentials, query or fragment, or
     /// [`Error::Transport`] if the HTTP client cannot be built.
     pub fn new(base_url: &str) -> Result<Self, Error> {
         Self::builder(base_url).build()
@@ -110,10 +115,9 @@ pub struct I6ClientBuilder {
 }
 
 impl I6ClientBuilder {
-    /// Uses a caller-provided [`reqwest::Client`].
-    ///
-    /// The platform only speaks HTTP/2 with prior knowledge, so the client
-    /// should be built with [`reqwest::ClientBuilder::http2_prior_knowledge`].
+    /// Uses a caller-provided [`reqwest::Client`] instead of the default one,
+    /// e.g. to trust extra root certificates
+    /// ([`reqwest::ClientBuilder::tls_certs_merge`]) or to set a proxy.
     #[must_use]
     pub fn http_client(mut self, http: reqwest::Client) -> Self {
         self.http = Some(http);
@@ -140,15 +144,14 @@ impl I6ClientBuilder {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidBaseUrl`] if the base URL is not a plain `http://` URL
-    /// (HTTPS is rejected by design), or [`Error::Transport`] if the default
-    /// HTTP client cannot be built.
+    /// [`Error::InvalidBaseUrl`] if the base URL is not an `https://` or
+    /// `http://` URL with a host and without credentials, query or fragment,
+    /// or [`Error::Transport`] if the default HTTP client cannot be built.
     pub fn build(self) -> Result<I6Client, Error> {
         let base_url = normalize_base_url(&self.base_url)?;
         let http = match self.http {
             Some(http) => http,
             None => reqwest::Client::builder()
-                .http2_prior_knowledge()
                 .build()
                 .map_err(Error::Transport)?,
         };
@@ -161,13 +164,13 @@ impl I6ClientBuilder {
     }
 }
 
-/// Checks that `raw` is an `http://` URL with a host and no credentials,
+/// Checks that `raw` is an `https://` or `http://` URL with a host and no credentials,
 /// query or fragment, and returns it without a trailing slash.
 fn normalize_base_url(raw: &str) -> Result<String, Error> {
     let invalid = |reason: &str| Error::InvalidBaseUrl(format!("{raw:?}: {reason}"));
     let url = Url::parse(raw).map_err(|err| invalid(&err.to_string()))?;
-    if url.scheme() != "http" {
-        return Err(invalid("scheme must be http (the platform has no TLS)"));
+    if !matches!(url.scheme(), "https" | "http") {
+        return Err(invalid("scheme must be https or http"));
     }
     if url.host_str().is_none_or(str::is_empty) {
         return Err(invalid("missing host"));
@@ -189,8 +192,14 @@ mod tests {
     use std::time::Duration;
 
     #[test]
-    fn accepts_http_urls() {
+    fn accepts_https_and_http_urls() {
         let ok = |raw: &str| normalize_base_url(raw).unwrap();
+        assert_eq!(ok("https://localhost:8443"), "https://localhost:8443");
+        assert_eq!(ok("https://api.example.com/"), "https://api.example.com");
+        assert_eq!(
+            ok("https://localhost:8443/gw/"),
+            "https://localhost:8443/gw"
+        );
         assert_eq!(ok("http://127.0.0.1:8080"), "http://127.0.0.1:8080");
         assert_eq!(ok("http://127.0.0.1:8080/"), "http://127.0.0.1:8080");
         assert_eq!(ok("http://localhost:8080/gw/"), "http://localhost:8080/gw");
@@ -200,8 +209,10 @@ mod tests {
     #[test]
     fn rejects_invalid_urls() {
         for raw in [
-            "https://127.0.0.1:8080",
             "ftp://host",
+            "ws://host",
+            "https://",
+            "https://user@host",
             "127.0.0.1:8080",
             "",
             "http://user:pw@host",
@@ -229,8 +240,9 @@ mod tests {
         assert_eq!(client.timeout, Some(Duration::from_secs(3)));
         assert_eq!(client.headers.len(), 1, "one default header");
         assert!(
-            I6Client::new("https://example.com").is_err(),
-            "https rejected"
+            I6Client::new("https://example.com").is_ok(),
+            "https accepted"
         );
+        assert!(I6Client::new("ftp://example.com").is_err(), "ftp rejected");
     }
 }

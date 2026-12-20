@@ -1,9 +1,15 @@
 # i6-api-sdk-client
 
 Typed async Rust client for the **i6 API platform**: one proxy on one port that
-fronts many upstream REST APIs. The client talks to the proxy over **cleartext
-HTTP/2 with prior knowledge** (no TLS and no HTTP/1.1, by design) using
-[`reqwest`](https://crates.io/crates/reqwest) with default features disabled.
+fronts many upstream REST APIs. The client uses a default
+[`reqwest`](https://crates.io/crates/reqwest) client, so no HTTP configuration
+is needed:
+
+- `https://` base URLs use TLS (rustls with aws-lc-rs). ALPN negotiates HTTP/2
+  or HTTP/1.1, and the server certificate is verified against the operating
+  system's trust store (`rustls-platform-verifier`).
+- `http://` base URLs use cleartext HTTP/1.1, which the proxy serves for local
+  use (`cleartext = "serve"`, the default).
 
 ## Layout
 
@@ -24,7 +30,7 @@ That command asks every API binary for its OpenAPI document (`--openapi`),
 writes it to `specs/`, and runs `i6-api-codegen` to rewrite `src/apis/`.
 Do not edit generated files by hand. Their first line says they were generated.
 
-## Usage
+## Quick start
 
 ```toml
 [dependencies]
@@ -42,8 +48,8 @@ use i6_api_sdk_client::{Error, I6Client};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Simple form: I6Client::new("http://127.0.0.1:8080")?
-    let client = I6Client::builder("http://127.0.0.1:8080")
+    // Simple form: I6Client::new("https://localhost:8443")?
+    let client = I6Client::builder("https://localhost:8443")
         .timeout(Duration::from_secs(5))
         .default_header(
             HeaderName::from_static("x-request-id"),
@@ -91,6 +97,39 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 Every operation is reached as `client.<api>().<operationId>(..)` and maps to
 `<METHOD> <base>/<api-name><path>` on the proxy.
 
+### Trusting the development CA
+
+A local proxy started with a certificate from `cargo xtask dev-cert` (platform
+repository, files in `.i6/tls/`) is signed by a development CA that the
+operating system does not trust yet. Either:
+
+- trust it once in the OS trust store, e.g. on Debian/Ubuntu
+  `sudo cp .i6/tls/ca.pem /usr/local/share/ca-certificates/i6-dev-ca.crt &&
+  sudo update-ca-certificates`, on macOS
+  `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain .i6/tls/ca.pem`; or
+- on Linux, point the process at it for one run:
+  `SSL_CERT_FILE=.i6/tls/ca.pem cargo run` (this replaces the system roots for
+  that process, which is fine for local testing); or
+- pass your own `reqwest::Client` that adds the root (below); or
+- use `http://localhost:8443`, which needs no certificate.
+
+To use a custom `reqwest::Client` (extra roots, a proxy, other timeouts):
+
+```rust,no_run
+# fn demo() -> Result<(), Box<dyn std::error::Error>> {
+let ca = std::fs::read(".i6/tls/ca.pem")?;
+// The SDK re-exports the reqwest version it is built on.
+use i6_api_sdk_client::reqwest;
+let http = reqwest::Client::builder()
+    .tls_certs_merge(reqwest::Certificate::from_pem_bundle(&ca)?)
+    .build()?;
+let client = i6_api_sdk_client::I6Client::builder("https://localhost:8443")
+    .http_client(http)
+    .build()?;
+# Ok(())
+# }
+```
+
 ### Errors
 
 | Variant | Meaning |
@@ -99,7 +138,7 @@ Every operation is reached as `client.<api>().<operationId>(..)` and maps to
 | `Error::Transport` | connection, timeout or protocol failure (`reqwest::Error`) |
 | `Error::Decode` | a 200 body, or the body of a known error type, that does not match its type (a missing required field or a wrong type; unknown fields are ignored so that newer servers can add fields) |
 | `Error::UnexpectedStatus { status, body }` | non-200 response without a usable error type and `{"code","message"}` body |
-| `Error::InvalidBaseUrl` | the base URL is not a plain `http://` URL (`https://` is rejected) |
+| `Error::InvalidBaseUrl` | the base URL is not an `https://` or `http://` URL with a host (credentials, query and fragment are rejected) |
 
 The error type is identified by the `x-amzn-errortype` response header
 (restJson1 rules: `ns#Name:uri` means `Name`), falling back to the body `code`.
@@ -123,9 +162,6 @@ fields (e.g. `ForbiddenWord::word`) plus `message`, and the constants
 - an unknown error type with a `{"code","message"}` body becomes
   `Unknown(ApiError { status, code, message })` (other members are ignored);
 - anything else (no error type, a non-JSON body) is `Error::UnexpectedStatus`.
-
-You can pass your own `reqwest::Client` through `I6Client::builder(..).http_client(..)`.
-Build it with `http2_prior_knowledge()`.
 
 ### Enums, unions and maps
 

@@ -1,7 +1,9 @@
 //! Typed async Rust client for the i6 API platform.
 //!
-//! The platform exposes many upstream REST APIs behind one proxy that speaks
-//! cleartext HTTP/2 with prior knowledge (no TLS, no HTTP/1.1). This crate
+//! The platform exposes many upstream REST APIs behind one proxy on one port.
+//! The client uses a default [`reqwest::Client`]: `https://` base URLs use TLS
+//! (rustls, the operating system's trust store, HTTP/2 or HTTP/1.1 by ALPN)
+//! and `http://` base URLs use cleartext HTTP/1.1. This crate
 //! provides a hand-written core ([`I6Client`], [`Error`], [`ApiError`],
 //! [`OperationError`]) plus one generated module per API in [`apis`],
 //! produced by `i6-api-codegen` from the `OpenAPI` documents stored in
@@ -18,7 +20,7 @@
 //! use i6_api_sdk_client::{I6Client, apis::echo_alpha::EchoRequest};
 //!
 //! # async fn demo() -> Result<(), Box<dyn std::error::Error>> {
-//! let client = I6Client::new("http://127.0.0.1:8080")?;
+//! let client = I6Client::new("https://localhost:8443")?;
 //! let request = EchoRequest { message: "hi".to_owned(), repeat: Some(2), style: None };
 //! let response = client.echo_alpha().echo(&request).await?;
 //! assert_eq!(response.message, "hihi", "echo repeats the message");
@@ -36,4 +38,7 @@ mod operation;
 pub use client::{I6Client, I6ClientBuilder};
 pub use error::Error;
 pub use operation::{ApiError, OperationError};
+/// The `reqwest` version this crate is built on, for
+/// [`I6ClientBuilder::http_client`].
+pub use reqwest;
 pub use reqwest::header;

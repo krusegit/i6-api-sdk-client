@@ -1,14 +1,14 @@
-//! End-to-end test against a tiny local HTTP/2 prior-knowledge server.
+//! End-to-end test against a tiny local cleartext HTTP/1.1 server.
 
 use std::convert::Infallible;
 use std::sync::{Arc, Mutex};
 
 use http_body_util::{BodyExt, Full};
 use hyper::body::{Bytes, Incoming};
-use hyper::server::conn::http2;
+use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Request, Response, StatusCode};
-use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::rt::TokioIo;
 use i6_api_sdk_client::apis::{echo_alpha, echo_beta};
 use i6_api_sdk_client::header::{HeaderName, HeaderValue};
 use i6_api_sdk_client::{ApiError, Error, I6Client};
@@ -100,7 +100,7 @@ const TRANSFORM_REPLY: &str = r#"{"result":"nop","applied":[
   {"step_index":1,"kind":"rot13","step":{"rot13":{"n":13}},"output":"nop"}],
   "stats":{"chars_in":3,"chars_out":3,"steps":2},"served_by":"echo-beta","instance":"b1"}"#;
 
-/// Starts an h2c-only server on an ephemeral loopback port.
+/// Starts an HTTP/1.1-only server on an ephemeral loopback port.
 async fn start_server() -> (String, Log) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -114,8 +114,7 @@ async fn start_server() -> (String, Log) {
             let log = Arc::clone(&server_log);
             tokio::spawn(async move {
                 let service = service_fn(move |req| handle(Arc::clone(&log), req));
-                let conn = http2::Builder::new(TokioExecutor::new())
-                    .serve_connection(TokioIo::new(stream), service);
+                let conn = http1::Builder::new().serve_connection(TokioIo::new(stream), service);
                 drop(conn.await);
             });
         }
@@ -149,7 +148,11 @@ async fn post_sends_path_method_body_and_headers() {
     let first = &seen[0];
     assert_eq!(first.method, "POST");
     assert_eq!(first.path, "/echo-alpha/echo");
-    assert_eq!(first.version, hyper::Version::HTTP_2, "prior-knowledge h2");
+    assert_eq!(
+        first.version,
+        hyper::Version::HTTP_11,
+        "http:// is HTTP/1.1"
+    );
     assert_eq!(first.request_id.as_deref(), Some("req-1"));
     assert_eq!(first.body, r#"{"message":"hi","repeat":3,"style":"shout"}"#);
 }
