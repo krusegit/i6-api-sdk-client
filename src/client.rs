@@ -1,0 +1,222 @@
+//! The hand-written HTTP core shared by all generated API modules.
+
+use std::time::Duration;
+
+use reqwest::header::{ACCEPT, HeaderMap, HeaderName, HeaderValue};
+use reqwest::{Method, StatusCode, Url};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::Error;
+
+/// Client for the i6 proxy, speaking cleartext HTTP/2 with prior knowledge.
+///
+/// Cheap to clone (the underlying [`reqwest::Client`] is reference counted).
+/// Typed per-API views are obtained through the generated accessors, e.g.
+/// [`I6Client::echo_alpha`].
+#[derive(Debug, Clone)]
+pub struct I6Client {
+    http: reqwest::Client,
+    base_url: String,
+    headers: HeaderMap,
+    timeout: Option<Duration>,
+}
+
+impl I6Client {
+    /// Creates a client for the proxy at `base_url` (e.g. `http://127.0.0.1:8080`).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidBaseUrl`] if `base_url` is not a plain `http://` URL, or
+    /// [`Error::Transport`] if the HTTP client cannot be built.
+    pub fn new(base_url: &str) -> Result<Self, Error> {
+        Self::builder(base_url).build()
+    }
+
+    /// Starts building a client for the proxy at `base_url`.
+    #[must_use]
+    pub fn builder(base_url: &str) -> I6ClientBuilder {
+        I6ClientBuilder {
+            base_url: base_url.to_owned(),
+            http: None,
+            headers: HeaderMap::new(),
+            timeout: None,
+        }
+    }
+
+    /// The normalized base URL (no trailing slash).
+    #[must_use]
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    /// Sends `method <base>/<api><path>` with an optional JSON body and decodes
+    /// the JSON `200` response; any other status becomes an [`Error`].
+    pub(crate) async fn call<Req, Resp>(
+        &self,
+        method: Method,
+        api: &str,
+        path: &str,
+        body: Option<&Req>,
+    ) -> Result<Resp, Error>
+    where
+        Req: Serialize + Sync + ?Sized,
+        Resp: DeserializeOwned,
+    {
+        let url = format!("{}/{api}{path}", self.base_url);
+        let mut request = self
+            .http
+            .request(method, url)
+            .headers(self.headers.clone())
+            .header(ACCEPT, HeaderValue::from_static("application/json"));
+        if let Some(timeout) = self.timeout {
+            request = request.timeout(timeout);
+        }
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        let response = request.send().await.map_err(Error::Transport)?;
+        let status = response.status();
+        let bytes = response.bytes().await.map_err(Error::Transport)?;
+        if status == StatusCode::OK {
+            serde_json::from_slice(&bytes).map_err(Error::Decode)
+        } else {
+            Err(Error::from_response(status.as_u16(), &bytes))
+        }
+    }
+}
+
+/// Builder for [`I6Client`].
+#[derive(Debug)]
+pub struct I6ClientBuilder {
+    base_url: String,
+    http: Option<reqwest::Client>,
+    headers: HeaderMap,
+    timeout: Option<Duration>,
+}
+
+impl I6ClientBuilder {
+    /// Uses a caller-provided [`reqwest::Client`].
+    ///
+    /// The platform only speaks HTTP/2 with prior knowledge, so the client
+    /// should be built with [`reqwest::ClientBuilder::http2_prior_knowledge`].
+    #[must_use]
+    pub fn http_client(mut self, http: reqwest::Client) -> Self {
+        self.http = Some(http);
+        self
+    }
+
+    /// Sets a per-request timeout (whole request, including the body).
+    #[must_use]
+    pub const fn timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
+
+    /// Adds a header sent with every request (e.g. `x-request-id`).
+    ///
+    /// The proxy only forwards `content-type`, `accept` and `x-request-id`.
+    #[must_use]
+    pub fn default_header(mut self, name: HeaderName, value: HeaderValue) -> Self {
+        self.headers.append(name, value);
+        self
+    }
+
+    /// Validates the base URL and builds the client.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidBaseUrl`] if the base URL is not a plain `http://` URL
+    /// (HTTPS is rejected by design), or [`Error::Transport`] if the default
+    /// HTTP client cannot be built.
+    pub fn build(self) -> Result<I6Client, Error> {
+        let base_url = normalize_base_url(&self.base_url)?;
+        let http = match self.http {
+            Some(http) => http,
+            None => reqwest::Client::builder()
+                .http2_prior_knowledge()
+                .build()
+                .map_err(Error::Transport)?,
+        };
+        Ok(I6Client {
+            http,
+            base_url,
+            headers: self.headers,
+            timeout: self.timeout,
+        })
+    }
+}
+
+/// Checks that `raw` is an `http://` URL with a host and no credentials,
+/// query or fragment, and returns it without a trailing slash.
+fn normalize_base_url(raw: &str) -> Result<String, Error> {
+    let invalid = |reason: &str| Error::InvalidBaseUrl(format!("{raw:?}: {reason}"));
+    let url = Url::parse(raw).map_err(|err| invalid(&err.to_string()))?;
+    if url.scheme() != "http" {
+        return Err(invalid("scheme must be http (the platform has no TLS)"));
+    }
+    if url.host_str().is_none_or(str::is_empty) {
+        return Err(invalid("missing host"));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(invalid("credentials are not allowed"));
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err(invalid("query and fragment are not allowed"));
+    }
+    Ok(url.as_str().trim_end_matches('/').to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{I6Client, normalize_base_url};
+    use crate::Error;
+    use crate::header::{HeaderName, HeaderValue};
+    use std::time::Duration;
+
+    #[test]
+    fn accepts_http_urls() {
+        let ok = |raw: &str| normalize_base_url(raw).unwrap();
+        assert_eq!(ok("http://127.0.0.1:8080"), "http://127.0.0.1:8080");
+        assert_eq!(ok("http://127.0.0.1:8080/"), "http://127.0.0.1:8080");
+        assert_eq!(ok("http://localhost:8080/gw/"), "http://localhost:8080/gw");
+        assert_eq!(ok("http://[::1]:9000"), "http://[::1]:9000");
+    }
+
+    #[test]
+    fn rejects_invalid_urls() {
+        for raw in [
+            "https://127.0.0.1:8080",
+            "ftp://host",
+            "127.0.0.1:8080",
+            "",
+            "http://user:pw@host",
+            "http://host/?q=1",
+            "http://host/#frag",
+        ] {
+            assert!(
+                matches!(normalize_base_url(raw), Err(Error::InvalidBaseUrl(_))),
+                "{raw:?} must be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn builder_applies_options() {
+        let client = I6Client::builder("http://127.0.0.1:1/")
+            .timeout(Duration::from_secs(3))
+            .default_header(
+                HeaderName::from_static("x-request-id"),
+                HeaderValue::from_static("abc"),
+            )
+            .build()
+            .unwrap();
+        assert_eq!(client.base_url(), "http://127.0.0.1:1");
+        assert_eq!(client.timeout, Some(Duration::from_secs(3)));
+        assert_eq!(client.headers.len(), 1, "one default header");
+        assert!(
+            I6Client::new("https://example.com").is_err(),
+            "https rejected"
+        );
+    }
+}

@@ -1,0 +1,86 @@
+[package]
+name = "i6-api-sdk-client"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Typed async Rust client for the i6 API platform, generated from its OpenAPI specs"
+license = "MIT"
+repository = "https://github.com/krusegit/i6-api-sdk-client"
+readme = "README.md"
+keywords = ["i6", "api", "client", "openapi", "http2"]
+categories = ["api-bindings", "web-programming::http-client"]
+include = ["/src", "/specs", "/LICENSE", "/README.md"]
+
+[lib]
+name = "i6_api_sdk_client"
+
+[dependencies]
+# Cleartext HTTP/2 prior knowledge only: no TLS backend, no default features.
+reqwest = { version = "0.13.5", default-features = false, features = ["http2", "json"] }
+serde = { version = "1.0.230", default-features = false, features = ["std", "derive"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+http-body-util = { version = "0.1.5", default-features = false }
+hyper = { version = "1.13.1", default-features = false, features = ["http2", "server"] }
+hyper-util = { version = "0.1.22", default-features = false, features = ["tokio"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt-multi-thread", "macros", "net"] }
+
+[lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+rust_2018_idioms = { level = "deny", priority = -1 }
+future_incompatible = { level = "deny", priority = -1 }
+nonstandard_style = { level = "deny", priority = -1 }
+unused = { level = "deny", priority = -1 }
+let_underscore_drop = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unreachable_pub = "deny"
+unused_import_braces = "deny"
+unused_lifetimes = "deny"
+unused_qualifications = "deny"
+unit_bindings = "deny"
+non_ascii_idents = "deny"
+redundant_lifetimes = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+# Selected restriction lints (hardening).
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+clone_on_ref_ptr = "deny"
+dbg_macro = "deny"
+exit = "deny"
+expect_used = "deny"
+get_unwrap = "deny"
+if_then_some_else_none = "deny"
+indexing_slicing = "deny"
+let_underscore_must_use = "deny"
+lossy_float_literal = "deny"
+mem_forget = "deny"
+missing_assert_message = "deny"
+mixed_read_write_in_expression = "deny"
+panic = "deny"
+panic_in_result_fn = "deny"
+rc_buffer = "deny"
+rest_pat_in_fully_bound_structs = "deny"
+same_name_method = "deny"
+str_to_string = "deny"
+string_slice = "deny"
+todo = "deny"
+try_err = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_in_result = "deny"
+unwrap_used = "deny"
+# The only relaxation: transitive crates.io dependencies (e.g. `windows-sys`
+# pulled in at different versions by tokio/mio/socket2) are outside our control.
+multiple_crate_versions = "allow"

@@ -1,0 +1,98 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "echo-alpha",
+    "version": "0.1.0"
+  },
+  "x-i6-api": "echo-alpha",
+  "paths": {
+    "/echo": {
+      "post": {
+        "operationId": "echo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EchoRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EchoResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/info": {
+      "get": {
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InfoResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EchoRequest": {
+        "type": "object",
+        "description": "Message to echo back.",
+        "additionalProperties": false,
+        "properties": {
+          "message": { "type": "string", "description": "Text to echo." },
+          "repeat": {
+            "type": "integer",
+            "x-i6-format": "uint32",
+            "description": "How many times to repeat the message (default 1)."
+          }
+        },
+        "required": ["message"]
+      },
+      "EchoResponse": {
+        "type": "object",
+        "description": "Echoed message.",
+        "additionalProperties": false,
+        "properties": {
+          "message": { "type": "string", "description": "The message repeated `repeated` times." },
+          "repeated": {
+            "type": "integer",
+            "x-i6-format": "uint32",
+            "description": "Number of repetitions applied."
+          },
+          "served_by": { "type": "string", "description": "Name of the API that served the request." },
+          "instance": { "type": "string", "description": "Instance id of the serving process." }
+        },
+        "required": ["message", "repeated", "served_by", "instance"]
+      },
+      "InfoResponse": {
+        "type": "object",
+        "description": "Identity and uptime of the serving instance.",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "description": "API name." },
+          "version": { "type": "string", "description": "API version." },
+          "instance": { "type": "string", "description": "Instance id of the serving process." },
+          "uptime_ms": {
+            "type": "integer",
+            "x-i6-format": "uint64",
+            "description": "Milliseconds since the instance started."
+          }
+        },
+        "required": ["name", "version", "instance", "uptime_ms"]
+      }
+    }
+  }
+}
