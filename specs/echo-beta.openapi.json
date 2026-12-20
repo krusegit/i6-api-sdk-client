@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "echo-beta",
-    "description": "Proof-of-concept upstream API: reverses text and echoes tags.",
+    "description": "Proof-of-concept upstream API: reverses text and echoes tags, and applies transformation pipelines.",
     "version": "0.1.0"
   },
   "x-i6-api": "echo-beta",
@@ -19,6 +19,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InfoResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error: BadGateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadGateway"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: ServiceUnavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailable"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error: GatewayTimeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayTimeout"
                 }
               }
             }
@@ -72,6 +122,271 @@
               }
             }
           },
+          "400": {
+            "description": "Error: BadRequest | ValidationError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BadRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "BadRequest": "#/components/schemas/BadRequest",
+                      "ValidationError": "#/components/schemas/ValidationError"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error: PayloadTooLarge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error: UnsupportedMediaType",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error: BadGateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadGateway"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: ServiceUnavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailable"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error: GatewayTimeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayTimeout"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transform": {
+      "post": {
+        "operationId": "transform",
+        "summary": "Apply a pipeline of text transformations",
+        "description": "Applies `steps` to `text` in order and returns the result, every step's output and statistics (`chars_in`, `chars_out`, `steps`). A step is an object with exactly one key: `reverse` (by Unicode scalar value), `case` (`upper`, `lower`, or `title`: first character of each whitespace-separated word uppercased, the rest lowercased), `replace` (every occurrence of `from` by `to`) or `truncate` (keep the first `max_chars` characters).\n\nErrors:\n- `TooManySteps` (400): more than 16 steps (more than 64 are a `ValidationError`).\n- `EmptyPattern` (422): a `replace` step has an empty `from`; `step_index` names it.\n- `ResultTooLarge` (422): a step's result is longer than 10000 characters; `step_index` names it.\nSteps run in order, so the first failing step decides; `TooManySteps` is checked first.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransformRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: BadRequest | TooManySteps | ValidationError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BadRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TooManySteps"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "BadRequest": "#/components/schemas/BadRequest",
+                      "TooManySteps": "#/components/schemas/TooManySteps",
+                      "ValidationError": "#/components/schemas/ValidationError"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error: PayloadTooLarge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error: UnsupportedMediaType",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaType"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error: EmptyPattern | ResultTooLarge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EmptyPattern"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ResultTooLarge"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "EmptyPattern": "#/components/schemas/EmptyPattern",
+                      "ResultTooLarge": "#/components/schemas/ResultTooLarge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error: BadGateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadGateway"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: ServiceUnavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailable"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error: GatewayTimeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayTimeout"
+                }
+              }
+            }
+          },
           "4XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
             "content": {
@@ -98,6 +413,93 @@
   },
   "components": {
     "schemas": {
+      "AppliedStep": {
+        "type": "object",
+        "description": "One applied step and its output.",
+        "properties": {
+          "step_index": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-i6-format": "uint32",
+            "description": "Index of the step in `steps` (from 0)."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StepKind"
+          },
+          "step": {
+            "$ref": "#/components/schemas/Transform"
+          },
+          "output": {
+            "type": "string",
+            "description": "The text after this step."
+          }
+        },
+        "required": [
+          "step_index",
+          "kind",
+          "step",
+          "output"
+        ],
+        "additionalProperties": false
+      },
+      "Case": {
+        "type": "object",
+        "description": "Change the letter case of the text.",
+        "properties": {
+          "style": {
+            "$ref": "#/components/schemas/CaseStyle"
+          }
+        },
+        "required": [
+          "style"
+        ],
+        "additionalProperties": false
+      },
+      "CaseStyle": {
+        "type": "string",
+        "description": "A letter case.",
+        "enum": [
+          "upper",
+          "lower",
+          "title"
+        ]
+      },
+      "EmptyPattern": {
+        "type": "object",
+        "description": "A `replace` step has an empty `from` pattern.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "EmptyPattern"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "step_index": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-i6-format": "uint32",
+            "description": "Index of the offending step."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "step_index"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 422,
+          "retryable": false
+        }
+      },
       "InfoResponse": {
         "type": "object",
         "description": "Identity and uptime of the serving instance.",
@@ -128,6 +530,75 @@
           "instance",
           "uptime_ms"
         ],
+        "additionalProperties": false
+      },
+      "Replace": {
+        "type": "object",
+        "description": "Replace every (non-overlapping, left to right) occurrence of `from` by `to`.",
+        "properties": {
+          "from": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The pattern, 1 to 64 characters (empty fails with `EmptyPattern`)."
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The replacement, at most 64 characters."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "ResultTooLarge": {
+        "type": "object",
+        "description": "A step's result is longer than 10000 characters (replacements could\notherwise grow the text exponentially).",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "ResultTooLarge"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "step_index": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-i6-format": "uint32",
+            "description": "Index of the step whose result is too large."
+          },
+          "max_chars": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "x-i6-format": "uint64",
+            "description": "The limit in characters (10000)."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "step_index",
+          "max_chars"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 422,
+          "retryable": false
+        }
+      },
+      "Reverse": {
+        "type": "object",
+        "description": "Reverse the text by Unicode scalar value.",
+        "properties": {},
         "additionalProperties": false
       },
       "ReverseRequest": {
@@ -200,13 +671,455 @@
         ],
         "additionalProperties": false
       },
+      "StepKind": {
+        "type": "string",
+        "description": "The kind of a step.",
+        "enum": [
+          "reverse",
+          "case",
+          "replace",
+          "truncate"
+        ]
+      },
+      "TooManySteps": {
+        "type": "object",
+        "description": "The pipeline has more than 16 steps.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "TooManySteps"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "max": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-i6-format": "uint32",
+            "description": "The most steps allowed (16)."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "max"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 400,
+          "retryable": false
+        }
+      },
+      "Transform": {
+        "description": "One step: an object with exactly one key naming the step.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "reverse"
+            ],
+            "properties": {
+              "reverse": {
+                "$ref": "#/components/schemas/Reverse"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "case"
+            ],
+            "properties": {
+              "case": {
+                "$ref": "#/components/schemas/Case"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "replace"
+            ],
+            "properties": {
+              "replace": {
+                "$ref": "#/components/schemas/Replace"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "truncate"
+            ],
+            "properties": {
+              "truncate": {
+                "$ref": "#/components/schemas/Truncate"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TransformRequest": {
+        "type": "object",
+        "description": "A text and the pipeline of steps to apply to it, in order.",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "Input text, at most 10000 characters."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transform"
+            },
+            "maxItems": 64,
+            "description": "Steps applied in order. More than 16 fail with `TooManySteps`\n(more than 64 are rejected as invalid)."
+          }
+        },
+        "required": [
+          "text",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "TransformResponse": {
+        "type": "object",
+        "description": "The transformed text, every intermediate result and statistics.",
+        "properties": {
+          "result": {
+            "type": "string",
+            "description": "The text after the last step (the input if there are no steps)."
+          },
+          "applied": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedStep"
+            },
+            "description": "Every step with its output, in order."
+          },
+          "stats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "x-i6-format": "uint64"
+            },
+            "description": "`chars_in` (input characters), `chars_out` (result characters) and\n`steps` (steps applied)."
+          },
+          "served_by": {
+            "type": "string",
+            "description": "Name of the API that served the request."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Instance id of the serving process."
+          }
+        },
+        "required": [
+          "result",
+          "applied",
+          "stats",
+          "served_by",
+          "instance"
+        ],
+        "additionalProperties": false
+      },
+      "Truncate": {
+        "type": "object",
+        "description": "Keep the first `max_chars` characters (Unicode scalar values).",
+        "properties": {
+          "max_chars": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "x-i6-format": "uint32",
+            "description": "Characters to keep."
+          }
+        },
+        "required": [
+          "max_chars"
+        ],
+        "additionalProperties": false
+      },
+      "ValidationError": {
+        "type": "object",
+        "description": "The request body is valid JSON but violates the operation's types or\nconstraints: a wrong type, a missing or unknown field, an unknown enum\nvalue or union variant, or a violated field rule.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "ValidationError"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "field": {
+            "type": "string",
+            "description": "Path of the offending value (`items[2].name`; empty for the whole body)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "What is wrong with it."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "field",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 400,
+          "retryable": false
+        }
+      },
+      "BadRequest": {
+        "type": "object",
+        "description": "The request is malformed: the body is not valid JSON, or the target is invalid.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 400,
+          "retryable": false
+        }
+      },
+      "NotFound": {
+        "type": "object",
+        "description": "The addressed API, route or operation does not exist.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NotFound"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 404,
+          "retryable": false
+        }
+      },
+      "MethodNotAllowed": {
+        "type": "object",
+        "description": "The path exists, but not for this method.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "MethodNotAllowed"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 405,
+          "retryable": false
+        }
+      },
+      "PayloadTooLarge": {
+        "type": "object",
+        "description": "The request body exceeds the size limit.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "PayloadTooLarge"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 413,
+          "retryable": false
+        }
+      },
+      "UnsupportedMediaType": {
+        "type": "object",
+        "description": "The request body is not `application/json`.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "UnsupportedMediaType"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 415,
+          "retryable": false
+        }
+      },
+      "InternalError": {
+        "type": "object",
+        "description": "Unexpected failure in the API.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "InternalError"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 500,
+          "retryable": false
+        }
+      },
+      "BadGateway": {
+        "type": "object",
+        "description": "The proxy could not reach the API or got an invalid response from it.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "BadGateway"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 502,
+          "retryable": false
+        }
+      },
+      "ServiceUnavailable": {
+        "type": "object",
+        "description": "No healthy instance of the API, or the proxy is overloaded; retry later.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "ServiceUnavailable"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 503,
+          "retryable": true
+        }
+      },
+      "GatewayTimeout": {
+        "type": "object",
+        "description": "The API did not answer in time.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "GatewayTimeout"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 504,
+          "retryable": false
+        }
+      },
       "ApiError": {
         "type": "object",
         "description": "Error body sent with every non-2xx response.",
         "properties": {
           "code": {
             "type": "string",
-            "description": "Machine-readable snake_case error code, e.g. `bad_request`."
+            "description": "Error type name, e.g. `NotFound`."
           },
           "message": {
             "type": "string",

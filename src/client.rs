@@ -7,7 +7,10 @@ use reqwest::{Method, StatusCode, Url};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::Error;
+use crate::{Error, OperationError};
+
+/// Response header carrying the error type name (AWS restJson1 convention).
+const ERROR_TYPE_HEADER: &str = "x-amzn-errortype";
 
 /// Client for the i6 proxy, speaking cleartext HTTP/2 with prior knowledge.
 ///
@@ -51,17 +54,19 @@ impl I6Client {
     }
 
     /// Sends `method <base>/<api><path>` with an optional JSON body and decodes
-    /// the JSON `200` response; any other status becomes an [`Error`].
-    pub(crate) async fn call<Req, Resp>(
+    /// the JSON `200` response; any other status is classified by
+    /// [`Error::from_response`] into the operation's error set `E`.
+    pub(crate) async fn call<Req, Resp, E>(
         &self,
         method: Method,
         api: &str,
         path: &str,
         body: Option<&Req>,
-    ) -> Result<Resp, Error>
+    ) -> Result<Resp, Error<E>>
     where
         Req: Serialize + Sync + ?Sized,
         Resp: DeserializeOwned,
+        E: OperationError,
     {
         let url = format!("{}/{api}{path}", self.base_url);
         let mut request = self
@@ -77,11 +82,20 @@ impl I6Client {
         }
         let response = request.send().await.map_err(Error::Transport)?;
         let status = response.status();
+        let error_type = response
+            .headers()
+            .get(ERROR_TYPE_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
         let bytes = response.bytes().await.map_err(Error::Transport)?;
         if status == StatusCode::OK {
             serde_json::from_slice(&bytes).map_err(Error::Decode)
         } else {
-            Err(Error::from_response(status.as_u16(), &bytes))
+            Err(Error::from_response(
+                status.as_u16(),
+                error_type.as_deref(),
+                &bytes,
+            ))
         }
     }
 }

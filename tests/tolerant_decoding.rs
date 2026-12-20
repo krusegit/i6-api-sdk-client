@@ -18,6 +18,7 @@ fn echo_response() -> echo_alpha::EchoResponse {
     echo_alpha::EchoResponse {
         message: "hihi".to_owned(),
         repeated: 2,
+        style: echo_alpha::EchoStyle::Plain,
         served_by: "echo-alpha".to_owned(),
         instance: "a1".to_owned(),
     }
@@ -28,6 +29,7 @@ fn unknown_response_fields_are_ignored() -> TestResult {
     let decoded: echo_alpha::EchoResponse = serde_json::from_value(json!({
         "message": "hihi",
         "repeated": 2,
+        "style": "plain",
         "served_by": "echo-alpha",
         "instance": "a1",
         "added_later": "x",
@@ -82,9 +84,11 @@ fn request_types_follow_the_same_policy() -> TestResult {
 #[test]
 fn known_fields_stay_strict() -> TestResult {
     let wrong_type = json!({
-        "message": "hihi", "repeated": "two", "served_by": "s", "instance": "i"
+        "message": "hihi", "repeated": "two", "style": "plain", "served_by": "s", "instance": "i"
     });
-    let missing = json!({"message": "hihi", "served_by": "s", "instance": "i", "extra": 1});
+    let missing = json!({
+        "message": "hihi", "style": "plain", "served_by": "s", "instance": "i", "extra": 1
+    });
     ensure(
         serde_json::from_value::<echo_alpha::EchoResponse>(wrong_type).is_err(),
         "wrong type of a known field",

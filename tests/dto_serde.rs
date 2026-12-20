@@ -8,6 +8,7 @@ fn optional_fields_are_omitted_when_none() {
     let request = echo_alpha::EchoRequest {
         message: "hi".to_owned(),
         repeat: None,
+        style: None,
     };
     assert_eq!(
         serde_json::to_value(&request).unwrap(),
@@ -62,6 +63,20 @@ fn round_trips() {
 fn optional_fields_default_when_missing() {
     let request: echo_alpha::EchoRequest = serde_json::from_value(json!({"message": "m"})).unwrap();
     assert_eq!(request.repeat, None);
+    assert_eq!(request.style, None, "enum with a default is optional");
+}
+
+#[test]
+fn enum_fields_use_snake_case_values() {
+    let request = echo_alpha::EchoRequest {
+        message: "hi".to_owned(),
+        repeat: Some(2),
+        style: Some(echo_alpha::EchoStyle::Shout),
+    };
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        json!({"message": "hi", "repeat": 2, "style": "shout"})
+    );
 }
 
 #[test]

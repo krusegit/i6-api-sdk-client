@@ -11,7 +11,7 @@
       "post": {
         "operationId": "echo",
         "summary": "Echo a message",
-        "description": "Returns `message` concatenated `repeat` times (no separator).",
+        "description": "Returns `message` transformed by `style` (`plain`: unchanged, `shout`: uppercase, `whisper`: lowercase) and then concatenated `repeat` times (no separator).\n\nErrors, checked in this order:\n- `QuotaExceeded` (429, retryable): `message` is exactly `trigger:quota`; `retry_after_ms` is 1000.\n- `ForbiddenWord` (422): a word of `message` (split on non-alphanumeric characters, compared case-insensitively) is `forbidden`, `secret` or `classified`; `word` is that entry.\n- `OutputTooLarge` (422): the output would be longer than 100000 characters (`requested_chars` = characters of the styled message times `repeat`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -29,6 +29,134 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EchoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: BadRequest | ValidationError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BadRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "BadRequest": "#/components/schemas/BadRequest",
+                      "ValidationError": "#/components/schemas/ValidationError"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error: PayloadTooLarge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error: UnsupportedMediaType",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaType"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error: ForbiddenWord | OutputTooLarge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ForbiddenWord"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OutputTooLarge"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "ForbiddenWord": "#/components/schemas/ForbiddenWord",
+                      "OutputTooLarge": "#/components/schemas/OutputTooLarge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: QuotaExceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotaExceeded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error: BadGateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadGateway"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: ServiceUnavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailable"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error: GatewayTimeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayTimeout"
                 }
               }
             }
@@ -72,6 +200,56 @@
               }
             }
           },
+          "404": {
+            "description": "Error: NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error: BadGateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadGateway"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: ServiceUnavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailable"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Error: GatewayTimeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayTimeout"
+                }
+              }
+            }
+          },
           "4XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
             "content": {
@@ -105,7 +283,7 @@
           "message": {
             "type": "string",
             "maxLength": 10000,
-            "description": "Text to echo, at most 10000 characters."
+            "description": "Text to echo, at most 10000 characters. Exactly `trigger:quota` fails with\n`QuotaExceeded`; the words `forbidden`, `secret` and `classified` (any\ncase) fail with `ForbiddenWord`."
           },
           "repeat": {
             "type": "integer",
@@ -114,7 +292,15 @@
             "maximum": 100,
             "x-i6-format": "uint32",
             "default": 1,
-            "description": "How many times to repeat the message."
+            "description": "How many times to repeat the message. The output must not exceed 100000\ncharacters (`OutputTooLarge`)."
+          },
+          "style": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EchoStyle"
+              }
+            ],
+            "default": "plain"
           }
         },
         "required": [
@@ -128,7 +314,7 @@
         "properties": {
           "message": {
             "type": "string",
-            "description": "The message repeated `repeated` times."
+            "description": "The styled message repeated `repeated` times."
           },
           "repeated": {
             "type": "integer",
@@ -137,6 +323,9 @@
             "maximum": 4294967295,
             "x-i6-format": "uint32",
             "description": "Number of repetitions applied."
+          },
+          "style": {
+            "$ref": "#/components/schemas/EchoStyle"
           },
           "served_by": {
             "type": "string",
@@ -150,10 +339,50 @@
         "required": [
           "message",
           "repeated",
+          "style",
           "served_by",
           "instance"
         ],
         "additionalProperties": false
+      },
+      "EchoStyle": {
+        "type": "string",
+        "description": "How the message is transformed before it is repeated.",
+        "enum": [
+          "plain",
+          "shout",
+          "whisper"
+        ]
+      },
+      "ForbiddenWord": {
+        "type": "object",
+        "description": "The message contains a forbidden word (`forbidden`, `secret` or\n`classified`, compared case-insensitively on words split at\nnon-alphanumeric characters).",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "ForbiddenWord"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "word": {
+            "type": "string",
+            "description": "The forbidden word found (lowercase list entry)."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "word"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 422,
+          "retryable": false
+        }
       },
       "InfoResponse": {
         "type": "object",
@@ -187,13 +416,347 @@
         ],
         "additionalProperties": false
       },
+      "OutputTooLarge": {
+        "type": "object",
+        "description": "The output would be longer than 100000 characters.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "OutputTooLarge"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "max_chars": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "x-i6-format": "uint64",
+            "description": "The output limit in characters (100000)."
+          },
+          "requested_chars": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "x-i6-format": "uint64",
+            "description": "Characters the output would have: styled message characters times `repeat`."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "max_chars",
+          "requested_chars"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 422,
+          "retryable": false
+        }
+      },
+      "QuotaExceeded": {
+        "type": "object",
+        "description": "The echo quota is exhausted: sent when the message is exactly\n`trigger:quota` (a deterministic demo trigger). Retry after `retry_after_ms`.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "QuotaExceeded"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "retry_after_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "x-i6-format": "uint64",
+            "description": "Milliseconds to wait before retrying (1000)."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retry_after_ms"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 429,
+          "retryable": true
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "description": "The request body is valid JSON but violates the operation's types or\nconstraints: a wrong type, a missing or unknown field, an unknown enum\nvalue or union variant, or a violated field rule.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "ValidationError"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "field": {
+            "type": "string",
+            "description": "Path of the offending value (`items[2].name`; empty for the whole body)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "What is wrong with it."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "field",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 400,
+          "retryable": false
+        }
+      },
+      "BadRequest": {
+        "type": "object",
+        "description": "The request is malformed: the body is not valid JSON, or the target is invalid.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 400,
+          "retryable": false
+        }
+      },
+      "NotFound": {
+        "type": "object",
+        "description": "The addressed API, route or operation does not exist.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NotFound"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 404,
+          "retryable": false
+        }
+      },
+      "MethodNotAllowed": {
+        "type": "object",
+        "description": "The path exists, but not for this method.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "MethodNotAllowed"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 405,
+          "retryable": false
+        }
+      },
+      "PayloadTooLarge": {
+        "type": "object",
+        "description": "The request body exceeds the size limit.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "PayloadTooLarge"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 413,
+          "retryable": false
+        }
+      },
+      "UnsupportedMediaType": {
+        "type": "object",
+        "description": "The request body is not `application/json`.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "UnsupportedMediaType"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 415,
+          "retryable": false
+        }
+      },
+      "InternalError": {
+        "type": "object",
+        "description": "Unexpected failure in the API.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "InternalError"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 500,
+          "retryable": false
+        }
+      },
+      "BadGateway": {
+        "type": "object",
+        "description": "The proxy could not reach the API or got an invalid response from it.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "BadGateway"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 502,
+          "retryable": false
+        }
+      },
+      "ServiceUnavailable": {
+        "type": "object",
+        "description": "No healthy instance of the API, or the proxy is overloaded; retry later.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "ServiceUnavailable"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 503,
+          "retryable": true
+        }
+      },
+      "GatewayTimeout": {
+        "type": "object",
+        "description": "The API did not answer in time.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "GatewayTimeout"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "x-i6-error": {
+          "status": 504,
+          "retryable": false
+        }
+      },
       "ApiError": {
         "type": "object",
         "description": "Error body sent with every non-2xx response.",
         "properties": {
           "code": {
             "type": "string",
-            "description": "Machine-readable snake_case error code, e.g. `bad_request`."
+            "description": "Error type name, e.g. `NotFound`."
           },
           "message": {
             "type": "string",
