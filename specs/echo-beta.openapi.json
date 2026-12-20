@@ -1,7 +1,8 @@
 {
-  "openapi": "3.1.0",
+  "openapi": "3.0.3",
   "info": {
     "title": "echo-beta",
+    "description": "Proof-of-concept upstream API: reverses text and echoes tags.",
     "version": "0.1.0"
   },
   "x-i6-api": "echo-beta",
@@ -9,6 +10,8 @@
     "/info": {
       "get": {
         "operationId": "info",
+        "summary": "Identity and uptime of the serving instance",
+        "description": "Reports the API name, version, instance id and uptime.",
         "responses": {
           "200": {
             "description": "OK",
@@ -19,6 +22,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error: any non-200 status, with the i6 error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -26,6 +39,8 @@
     "/reverse": {
       "post": {
         "operationId": "reverse",
+        "summary": "Reverse a text",
+        "description": "Reverses `text` by Unicode scalar value, then uppercases it if `uppercase` is true; `tags` are echoed unchanged.",
         "requestBody": {
           "required": true,
           "content": {
@@ -43,6 +58,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReverseResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error: any non-200 status, with the i6 error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -91,17 +116,21 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "Text to reverse (by Unicode scalar value)."
+            "maxLength": 10000,
+            "description": "Text to reverse (by Unicode scalar value), at most 10000 characters."
           },
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 256
             },
-            "description": "Tags echoed back unchanged."
+            "maxItems": 100,
+            "description": "Tags echoed back unchanged: at most 100, each at most 256 characters."
           },
           "uppercase": {
             "type": "boolean",
+            "default": false,
             "description": "Uppercase the reversed text."
           }
         },
@@ -148,6 +177,38 @@
           "char_count",
           "served_by",
           "instance"
+        ],
+        "additionalProperties": false
+      },
+      "ApiError": {
+        "type": "object",
+        "description": "Error envelope sent with every non-200 response.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ApiErrorBody": {
+        "type": "object",
+        "description": "The error inside the envelope.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable snake_case error code, e.g. `bad_request`."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable error message."
+          }
+        },
+        "required": [
+          "code",
+          "message"
         ],
         "additionalProperties": false
       }
