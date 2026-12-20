@@ -25,6 +25,18 @@
           },
           "404": {
             "description": "Error: NotFound",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "NotFound"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -35,6 +47,18 @@
           },
           "500": {
             "description": "Error: InternalError",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "InternalError"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -45,6 +69,18 @@
           },
           "502": {
             "description": "Error: BadGateway",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "BadGateway"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -55,6 +91,26 @@
           },
           "503": {
             "description": "Error: ServiceUnavailable",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "ServiceUnavailable"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 delay-seconds, at least 1). May be sent with: ServiceUnavailable.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -65,6 +121,18 @@
           },
           "504": {
             "description": "Error: GatewayTimeout",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "GatewayTimeout"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -75,6 +143,14 @@
           },
           "4XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name, when the error is typed; equals the body's `code`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -85,6 +161,14 @@
           },
           "5XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name, when the error is typed; equals the body's `code`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -124,6 +208,19 @@
           },
           "400": {
             "description": "Error: BadRequest | ValidationError",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "BadRequest",
+                    "ValidationError"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -148,6 +245,18 @@
           },
           "404": {
             "description": "Error: NotFound",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "NotFound"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -158,6 +267,18 @@
           },
           "413": {
             "description": "Error: PayloadTooLarge",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "PayloadTooLarge"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -168,6 +289,18 @@
           },
           "415": {
             "description": "Error: UnsupportedMediaType",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "UnsupportedMediaType"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -178,6 +311,18 @@
           },
           "500": {
             "description": "Error: InternalError",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "InternalError"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -188,6 +333,18 @@
           },
           "502": {
             "description": "Error: BadGateway",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "BadGateway"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -198,6 +355,26 @@
           },
           "503": {
             "description": "Error: ServiceUnavailable",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "ServiceUnavailable"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 delay-seconds, at least 1). May be sent with: ServiceUnavailable.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -208,6 +385,18 @@
           },
           "504": {
             "description": "Error: GatewayTimeout",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "GatewayTimeout"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -218,6 +407,14 @@
           },
           "4XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name, when the error is typed; equals the body's `code`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -228,6 +425,14 @@
           },
           "5XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name, when the error is typed; equals the body's `code`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -267,6 +472,20 @@
           },
           "400": {
             "description": "Error: BadRequest | TooManySteps | ValidationError",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "BadRequest",
+                    "TooManySteps",
+                    "ValidationError"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -295,6 +514,18 @@
           },
           "404": {
             "description": "Error: NotFound",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "NotFound"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -305,6 +536,18 @@
           },
           "413": {
             "description": "Error: PayloadTooLarge",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "PayloadTooLarge"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -315,6 +558,18 @@
           },
           "415": {
             "description": "Error: UnsupportedMediaType",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "UnsupportedMediaType"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -325,6 +580,19 @@
           },
           "422": {
             "description": "Error: EmptyPattern | ResultTooLarge",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "EmptyPattern",
+                    "ResultTooLarge"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -349,6 +617,18 @@
           },
           "500": {
             "description": "Error: InternalError",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "InternalError"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -359,6 +639,18 @@
           },
           "502": {
             "description": "Error: BadGateway",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "BadGateway"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -369,6 +661,26 @@
           },
           "503": {
             "description": "Error: ServiceUnavailable",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "ServiceUnavailable"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 delay-seconds, at least 1). May be sent with: ServiceUnavailable.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -379,6 +691,18 @@
           },
           "504": {
             "description": "Error: GatewayTimeout",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name; equals the body's `code`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "GatewayTimeout"
+                  ]
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -389,6 +713,14 @@
           },
           "4XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name, when the error is typed; equals the body's `code`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -399,6 +731,14 @@
           },
           "5XX": {
             "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "headers": {
+              "x-amzn-errortype": {
+                "description": "The error type name, when the error is typed; equals the body's `code`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {

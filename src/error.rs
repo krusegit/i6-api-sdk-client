@@ -2,6 +2,7 @@
 
 use std::convert::Infallible;
 use std::fmt;
+use std::time::Duration;
 
 use serde::Deserialize;
 
@@ -70,6 +71,23 @@ impl<E: OperationError> Error<E> {
             Self::Operation(error) => Some(error.status()),
             Self::UnexpectedStatus { status, .. } => Some(*status),
             Self::Transport(_) | Self::Decode(_) | Self::InvalidBaseUrl(_) => None,
+        }
+    }
+
+    /// How long to wait before retrying, if the error carries a retry hint
+    /// ([`OperationError::retry_after`]; e.g. `QuotaExceeded.retry_after_ms`).
+    ///
+    /// Read from the typed body, in milliseconds. The `Retry-After` header of
+    /// the same response carries it rounded up to whole seconds; a hint sent
+    /// only as a header (the proxy's `503 ServiceUnavailable`) is not exposed.
+    #[must_use]
+    pub fn retry_after(&self) -> Option<Duration> {
+        match self {
+            Self::Operation(error) => error.retry_after(),
+            Self::Transport(_)
+            | Self::Decode(_)
+            | Self::UnexpectedStatus { .. }
+            | Self::InvalidBaseUrl(_) => None,
         }
     }
 }

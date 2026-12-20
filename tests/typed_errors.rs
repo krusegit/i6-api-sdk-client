@@ -9,7 +9,8 @@ use i6_api_sdk_client::apis::echo_alpha::{
     EchoError, ForbiddenWord, OutputTooLarge, QuotaExceeded,
 };
 use i6_api_sdk_client::apis::i6::{ServiceUnavailable, ValidationError};
-use i6_api_sdk_client::{ApiError, Error};
+use i6_api_sdk_client::{ApiError, Error, OperationError};
+use std::time::Duration;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -71,6 +72,23 @@ fn sanitizes_the_header() -> TestResult {
         "consts",
     )?;
     ensure(err.status() == Some(429), "status")
+}
+
+#[test]
+fn retry_after_comes_from_the_hint_field() -> TestResult {
+    let body = br#"{"code":"QuotaExceeded","message":"later","retry_after_ms":1500}"#;
+    let quota = classify(429, Some("QuotaExceeded"), body);
+    let wait = Some(Duration::from_millis(1500));
+    ensure(quota.retry_after() == wait, "Error::retry_after")?;
+    let Error::Operation(error) = &quota else {
+        return Err(format!("expected an operation error, got {quota:?}").into());
+    };
+    ensure(error.retry_after() == wait, "OperationError::retry_after")?;
+    let unavailable = br#"{"code":"ServiceUnavailable","message":"busy"}"#;
+    let other = classify(503, Some("ServiceUnavailable"), unavailable);
+    ensure(other.retry_after().is_none(), "no hint field")?;
+    let forbidden = classify(422, Some("ForbiddenWord"), FORBIDDEN);
+    ensure(forbidden.retry_after().is_none(), "not retryable")
 }
 
 #[test]

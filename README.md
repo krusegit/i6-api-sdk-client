@@ -143,6 +143,14 @@ let client = i6_api_sdk_client::I6Client::builder("https://localhost:8443")
 The error type is identified by the `x-amzn-errortype` response header
 (restJson1 rules: `ns#Name:uri` means `Name`), falling back to the body `code`.
 `Error::status()` returns the HTTP status of `Operation` and `UnexpectedStatus` errors.
+`Error::retry_after()` returns how long the server asks you to wait before
+retrying, for error types that carry a retry hint (`QuotaExceeded`:
+`Some(Duration::from_millis(retry_after_ms))`; the generated struct has the
+same `retry_after()`), else `None`. The response also sends the hint as
+`Retry-After` in whole seconds (rounded up, at least 1) for generic HTTP
+clients; the SDK reads the more precise body field. A delay sent only as a
+header (the proxy's own `503 ServiceUnavailable` has `Retry-After: 1`) is not
+exposed.
 `I6Client::new` and the builder return `Error` (= `Error<Infallible>`).
 
 Each operation has its own error enum `<Operation>Error` (e.g.

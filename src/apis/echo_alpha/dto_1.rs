@@ -125,7 +125,7 @@ impl std::error::Error for OutputTooLarge {}
 pub struct QuotaExceeded {
     /// Human-readable message.
     pub message: String,
-    /// Milliseconds to wait before retrying (1000).
+    /// Milliseconds to wait before retrying (1000); also sent as the `Retry-After` header, in whole seconds rounded up.
     pub retry_after_ms: u64,
 }
 
@@ -134,6 +134,13 @@ impl QuotaExceeded {
     pub const STATUS: u16 = 429;
     /// Whether retrying the same request may succeed.
     pub const RETRYABLE: bool = true;
+
+    /// How long to wait before retrying: `retry_after_ms` (the response's
+    /// `Retry-After` header carries it rounded up to whole seconds).
+    #[must_use]
+    pub const fn retry_after(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.retry_after_ms)
+    }
 }
 
 impl fmt::Display for QuotaExceeded {

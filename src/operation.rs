@@ -2,6 +2,7 @@
 //! generated per-operation error enums, and the [`ApiError`] fallback.
 
 use std::fmt;
+use std::time::Duration;
 
 /// An i6 error whose type this SDK version does not know (e.g. an error type
 /// added to the operation after the SDK was generated).
@@ -43,6 +44,15 @@ pub trait OperationError: Sized {
 
     /// HTTP status code of the error.
     fn status(&self) -> u16;
+
+    /// How long the server asks the client to wait before retrying: the retry
+    /// hint of error types that carry one (e.g. `QuotaExceeded.retry_after_ms`,
+    /// which the response also sends as `Retry-After` in whole seconds).
+    ///
+    /// The default (every error set without such a type) is `None`.
+    fn retry_after(&self) -> Option<Duration> {
+        None
+    }
 }
 
 /// The untyped error set: every error becomes an [`ApiError`].

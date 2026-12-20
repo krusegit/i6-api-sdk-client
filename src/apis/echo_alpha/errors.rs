@@ -86,6 +86,14 @@ impl OperationError for EchoError {
             Self::Unknown(error) => error.status,
         }
     }
+
+    fn retry_after(&self) -> Option<std::time::Duration> {
+        if let Self::QuotaExceeded(error) = self {
+            Some(error.retry_after())
+        } else {
+            None
+        }
+    }
 }
 
 impl fmt::Display for EchoError {
