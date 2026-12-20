@@ -14,7 +14,9 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/InfoResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/InfoResponse"
+                }
               }
             }
           }
@@ -28,7 +30,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/ReverseRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/ReverseRequest"
+              }
             }
           }
         },
@@ -37,7 +41,9 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReverseResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ReverseResponse"
+                }
               }
             }
           }
@@ -50,54 +56,100 @@
       "InfoResponse": {
         "type": "object",
         "description": "Identity and uptime of the serving instance.",
-        "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "description": "API name." },
-          "version": { "type": "string", "description": "API version." },
-          "instance": { "type": "string", "description": "Instance id of the serving process." },
+          "name": {
+            "type": "string",
+            "description": "API name."
+          },
+          "version": {
+            "type": "string",
+            "description": "API version."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Instance id of the serving process."
+          },
           "uptime_ms": {
             "type": "integer",
+            "format": "int64",
+            "minimum": 0,
             "x-i6-format": "uint64",
             "description": "Milliseconds since the instance started."
           }
         },
-        "required": ["name", "version", "instance", "uptime_ms"]
+        "required": [
+          "name",
+          "version",
+          "instance",
+          "uptime_ms"
+        ],
+        "additionalProperties": false
       },
       "ReverseRequest": {
         "type": "object",
         "description": "Text to reverse.",
-        "additionalProperties": false,
         "properties": {
-          "text": { "type": "string", "description": "Text to reverse (by Unicode scalar value)." },
+          "text": {
+            "type": "string",
+            "description": "Text to reverse (by Unicode scalar value)."
+          },
           "tags": {
             "type": "array",
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Tags echoed back unchanged."
           },
-          "uppercase": { "type": "boolean", "description": "Uppercase the reversed text." }
+          "uppercase": {
+            "type": "boolean",
+            "description": "Uppercase the reversed text."
+          }
         },
-        "required": ["text", "tags"]
+        "required": [
+          "text",
+          "tags"
+        ],
+        "additionalProperties": false
       },
       "ReverseResponse": {
         "type": "object",
         "description": "Reversed text.",
-        "additionalProperties": false,
         "properties": {
-          "reversed": { "type": "string", "description": "The reversed (optionally uppercased) text." },
+          "reversed": {
+            "type": "string",
+            "description": "The reversed (optionally uppercased) text."
+          },
           "tags": {
             "type": "array",
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Tags from the request."
           },
           "char_count": {
             "type": "integer",
+            "format": "int64",
+            "minimum": 0,
             "x-i6-format": "uint64",
             "description": "Number of Unicode scalar values in `text`."
           },
-          "served_by": { "type": "string", "description": "Name of the API that served the request." },
-          "instance": { "type": "string", "description": "Instance id of the serving process." }
+          "served_by": {
+            "type": "string",
+            "description": "Name of the API that served the request."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Instance id of the serving process."
+          }
         },
-        "required": ["reversed", "tags", "char_count", "served_by", "instance"]
+        "required": [
+          "reversed",
+          "tags",
+          "char_count",
+          "served_by",
+          "instance"
+        ],
+        "additionalProperties": false
       }
     }
   }

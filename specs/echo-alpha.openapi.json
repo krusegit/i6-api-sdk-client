@@ -13,7 +13,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/EchoRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/EchoRequest"
+              }
             }
           }
         },
@@ -22,7 +24,9 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/EchoResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/EchoResponse"
+                }
               }
             }
           }
@@ -37,7 +41,9 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/InfoResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/InfoResponse"
+                }
               }
             }
           }
@@ -50,48 +56,87 @@
       "EchoRequest": {
         "type": "object",
         "description": "Message to echo back.",
-        "additionalProperties": false,
         "properties": {
-          "message": { "type": "string", "description": "Text to echo." },
+          "message": {
+            "type": "string",
+            "description": "Text to echo."
+          },
           "repeat": {
             "type": "integer",
+            "format": "int32",
+            "minimum": 0,
             "x-i6-format": "uint32",
             "description": "How many times to repeat the message (default 1)."
           }
         },
-        "required": ["message"]
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
       },
       "EchoResponse": {
         "type": "object",
         "description": "Echoed message.",
-        "additionalProperties": false,
         "properties": {
-          "message": { "type": "string", "description": "The message repeated `repeated` times." },
+          "message": {
+            "type": "string",
+            "description": "The message repeated `repeated` times."
+          },
           "repeated": {
             "type": "integer",
+            "format": "int32",
+            "minimum": 0,
             "x-i6-format": "uint32",
             "description": "Number of repetitions applied."
           },
-          "served_by": { "type": "string", "description": "Name of the API that served the request." },
-          "instance": { "type": "string", "description": "Instance id of the serving process." }
+          "served_by": {
+            "type": "string",
+            "description": "Name of the API that served the request."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Instance id of the serving process."
+          }
         },
-        "required": ["message", "repeated", "served_by", "instance"]
+        "required": [
+          "message",
+          "repeated",
+          "served_by",
+          "instance"
+        ],
+        "additionalProperties": false
       },
       "InfoResponse": {
         "type": "object",
         "description": "Identity and uptime of the serving instance.",
-        "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "description": "API name." },
-          "version": { "type": "string", "description": "API version." },
-          "instance": { "type": "string", "description": "Instance id of the serving process." },
+          "name": {
+            "type": "string",
+            "description": "API name."
+          },
+          "version": {
+            "type": "string",
+            "description": "API version."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Instance id of the serving process."
+          },
           "uptime_ms": {
             "type": "integer",
+            "format": "int64",
+            "minimum": 0,
             "x-i6-format": "uint64",
             "description": "Milliseconds since the instance started."
           }
         },
-        "required": ["name", "version", "instance", "uptime_ms"]
+        "required": [
+          "name",
+          "version",
+          "instance",
+          "uptime_ms"
+        ],
+        "additionalProperties": false
       }
     }
   }
