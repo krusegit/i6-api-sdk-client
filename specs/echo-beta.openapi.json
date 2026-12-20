@@ -154,7 +154,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -172,7 +172,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -207,7 +207,7 @@
             }
           },
           "400": {
-            "description": "Error: BadRequest | ValidationError",
+            "description": "Error: ValidationError",
             "headers": {
               "x-amzn-errortype": {
                 "description": "The error type name; equals the body's `code`.",
@@ -215,7 +215,6 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "BadRequest",
                     "ValidationError"
                   ]
                 }
@@ -224,21 +223,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BadRequest"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ValidationError"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "code",
-                    "mapping": {
-                      "BadRequest": "#/components/schemas/BadRequest",
-                      "ValidationError": "#/components/schemas/ValidationError"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -418,7 +403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -436,7 +421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -448,7 +433,7 @@
       "post": {
         "operationId": "transform",
         "summary": "Apply a pipeline of text transformations",
-        "description": "Applies `steps` to `text` in order and returns the result, every step's output and statistics (`chars_in`, `chars_out`, `steps`). A step is an object with exactly one key: `reverse` (by Unicode scalar value), `case` (`upper`, `lower`, or `title`: first character of each whitespace-separated word uppercased, the rest lowercased), `replace` (every occurrence of `from` by `to`) or `truncate` (keep the first `max_chars` characters).\n\nErrors:\n- `TooManySteps` (400): more than 16 steps (more than 64 are a `ValidationError`).\n- `EmptyPattern` (422): a `replace` step has an empty `from`; `step_index` names it.\n- `ResultTooLarge` (422): a step's result is longer than 10000 characters; `step_index` names it.\nSteps run in order, so the first failing step decides; `TooManySteps` is checked first.",
+        "description": "Applies `steps` to `text` in order and returns the result, every step's output and statistics (`chars_in`, `chars_out`, `steps`). A step is an object with exactly one key: `reverse` (by Unicode scalar value), `case` (`upper`, `lower`, or `title`: first character of each whitespace-separated word uppercased, the rest lowercased), `replace` (every occurrence of `from` by `to`) or `truncate` (keep the first `max_chars` characters). At most 16 steps; a `replace.from` has 1 to 64 characters.\n\nErrors:\n- `ValidationError` (400): the request breaks a field rule, e.g. more than 16 steps (`field` `steps`) or an empty `replace.from` (`field` `steps[<i>].replace.from`).\n- `ResultTooLarge` (422): a step's result is longer than 10000 characters; `step_index` names it. Steps run in order, so the first such step decides.",
         "requestBody": {
           "required": true,
           "content": {
@@ -471,7 +456,7 @@
             }
           },
           "400": {
-            "description": "Error: BadRequest | TooManySteps | ValidationError",
+            "description": "Error: ValidationError",
             "headers": {
               "x-amzn-errortype": {
                 "description": "The error type name; equals the body's `code`.",
@@ -479,8 +464,6 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "BadRequest",
-                    "TooManySteps",
                     "ValidationError"
                   ]
                 }
@@ -489,25 +472,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BadRequest"
-                    },
-                    {
-                      "$ref": "#/components/schemas/TooManySteps"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ValidationError"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "code",
-                    "mapping": {
-                      "BadRequest": "#/components/schemas/BadRequest",
-                      "TooManySteps": "#/components/schemas/TooManySteps",
-                      "ValidationError": "#/components/schemas/ValidationError"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -579,7 +544,7 @@
             }
           },
           "422": {
-            "description": "Error: EmptyPattern | ResultTooLarge",
+            "description": "Error: ResultTooLarge",
             "headers": {
               "x-amzn-errortype": {
                 "description": "The error type name; equals the body's `code`.",
@@ -587,7 +552,6 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "EmptyPattern",
                     "ResultTooLarge"
                   ]
                 }
@@ -596,21 +560,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/EmptyPattern"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ResultTooLarge"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "code",
-                    "mapping": {
-                      "EmptyPattern": "#/components/schemas/EmptyPattern",
-                      "ResultTooLarge": "#/components/schemas/ResultTooLarge"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ResultTooLarge"
                 }
               }
             }
@@ -724,7 +674,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -742,7 +692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -806,40 +756,6 @@
           "title"
         ]
       },
-      "EmptyPattern": {
-        "type": "object",
-        "description": "A `replace` step has an empty `from` pattern.",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "EmptyPattern"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable message."
-          },
-          "step_index": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0,
-            "maximum": 4294967295,
-            "x-i6-format": "uint32",
-            "description": "Index of the offending step."
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "step_index"
-        ],
-        "additionalProperties": false,
-        "x-i6-error": {
-          "status": 422,
-          "retryable": false
-        }
-      },
       "InfoResponse": {
         "type": "object",
         "description": "Identity and uptime of the serving instance.",
@@ -878,8 +794,9 @@
         "properties": {
           "from": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 64,
-            "description": "The pattern, 1 to 64 characters (empty fails with `EmptyPattern`)."
+            "description": "The pattern, 1 to 64 characters."
           },
           "to": {
             "type": "string",
@@ -1021,40 +938,6 @@
           "truncate"
         ]
       },
-      "TooManySteps": {
-        "type": "object",
-        "description": "The pipeline has more than 16 steps.",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "TooManySteps"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable message."
-          },
-          "max": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0,
-            "maximum": 4294967295,
-            "x-i6-format": "uint32",
-            "description": "The most steps allowed (16)."
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "max"
-        ],
-        "additionalProperties": false,
-        "x-i6-error": {
-          "status": 400,
-          "retryable": false
-        }
-      },
       "Transform": {
         "description": "One step: an object with exactly one key naming the step.",
         "oneOf": [
@@ -1122,8 +1005,8 @@
             "items": {
               "$ref": "#/components/schemas/Transform"
             },
-            "maxItems": 64,
-            "description": "Steps applied in order. More than 16 fail with `TooManySteps`\n(more than 64 are rejected as invalid)."
+            "maxItems": 16,
+            "description": "Steps applied in order, at most 16."
           }
         },
         "required": [
@@ -1195,7 +1078,7 @@
       },
       "ValidationError": {
         "type": "object",
-        "description": "The request body is valid JSON but violates the operation's types or\nconstraints: a wrong type, a missing or unknown field, an unknown enum\nvalue or union variant, or a violated field rule.",
+        "description": "The request is invalid.\n\nThe body is not JSON or does not decode as the operation's request\ntype (a wrong type, a missing or unknown field, an unknown enum value\nor union variant, a violated field rule), the API rejects a value, or\nthe request as a whole is refused (a malformed target or HTTP/1.1\nrequest, cleartext where TLS is required).",
         "properties": {
           "code": {
             "type": "string",
@@ -1209,7 +1092,7 @@
           },
           "field": {
             "type": "string",
-            "description": "Path of the offending value (`items[2].name`; empty for the whole body)."
+            "description": "Path of the offending body value (`items[2].name`); empty for the\nbody as a whole (malformed JSON) or the request itself."
           },
           "reason": {
             "type": "string",
@@ -1221,31 +1104,6 @@
           "message",
           "field",
           "reason"
-        ],
-        "additionalProperties": false,
-        "x-i6-error": {
-          "status": 400,
-          "retryable": false
-        }
-      },
-      "BadRequest": {
-        "type": "object",
-        "description": "The request is malformed: the body is not valid JSON, or the target is invalid.",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "BadRequest"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable message."
-          }
-        },
-        "required": [
-          "code",
-          "message"
         ],
         "additionalProperties": false,
         "x-i6-error": {
@@ -1453,9 +1311,9 @@
           "retryable": false
         }
       },
-      "ApiError": {
+      "UnknownError": {
         "type": "object",
-        "description": "Error body sent with every non-2xx response.",
+        "description": "An error this document does not model: an error type the client does not know (yet) or an untyped transport rejection. Every error body starts with these members.",
         "properties": {
           "code": {
             "type": "string",

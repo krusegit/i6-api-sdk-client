@@ -7,10 +7,7 @@ mod dto_1;
 mod errors;
 mod ops;
 
-pub use dto_1::{
-    EchoRequest, EchoResponse, EchoStyle, ForbiddenWord, InfoResponse, OutputTooLarge,
-    QuotaExceeded,
-};
+pub use dto_1::{EchoRequest, EchoResponse, EchoStyle, ForbiddenWord, InfoResponse, QuotaExceeded};
 pub use errors::{EchoError, InfoError};
 
 use crate::I6Client;

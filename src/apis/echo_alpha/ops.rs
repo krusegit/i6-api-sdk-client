@@ -17,14 +17,13 @@ impl EchoAlphaApi<'_> {
     ///
     /// - `QuotaExceeded` (429, retryable): `message` is exactly `trigger:quota`; `retry_after_ms` is 1000, also sent as the header `Retry-After: 1` (seconds).
     /// - `ForbiddenWord` (422): a word of `message` (split on non-alphanumeric characters, compared case-insensitively) is `forbidden`, `secret` or `classified`; `word` is that entry.
-    /// - `OutputTooLarge` (422): the output would be longer than 100000 characters (`requested_chars` = characters of the styled message times `repeat`).
+    /// - `ValidationError` (400) with `field` `repeat`: the output (characters of the styled message times `repeat`) would be longer than 100000 characters; `reason` states both numbers.
     ///
     /// # Errors
     ///
     /// [`Error::Operation`] with the operation's [`EchoError`] for an error response: a declared error (below), a platform error or `Unknown`.
     ///
     /// - [`EchoError::ForbiddenWord`] (status 422).
-    /// - [`EchoError::OutputTooLarge`] (status 422).
     /// - [`EchoError::QuotaExceeded`] (status 429, retryable).
     ///
     /// Other [`Error`] variants on transport failure, an unexpected status or an invalid body.

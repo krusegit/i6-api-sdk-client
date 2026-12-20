@@ -12,7 +12,7 @@ pub struct EchoRequest {
     ///
     /// Max length: 10000.
     pub message: String,
-    /// How many times to repeat the message. The output must not exceed 100000 characters (`OutputTooLarge`).
+    /// How many times to repeat the message. The output must not exceed 100000 characters (otherwise a `ValidationError` at `repeat`).
     ///
     /// Range: `1..=100`. Default: `1`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -93,32 +93,6 @@ pub struct InfoResponse {
     /// Milliseconds since the instance started.
     pub uptime_ms: u64,
 }
-
-/// The output would be longer than 100000 characters.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct OutputTooLarge {
-    /// Human-readable message.
-    pub message: String,
-    /// The output limit in characters (100000).
-    pub max_chars: u64,
-    /// Characters the output would have: styled message characters times `repeat`.
-    pub requested_chars: u64,
-}
-
-impl OutputTooLarge {
-    /// HTTP status code of this error.
-    pub const STATUS: u16 = 422;
-    /// Whether retrying the same request may succeed.
-    pub const RETRYABLE: bool = false;
-}
-
-impl fmt::Display for OutputTooLarge {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-
-impl std::error::Error for OutputTooLarge {}
 
 /// The echo quota is exhausted: sent when the message is exactly `trigger:quota` (a deterministic demo trigger). Retry after `retry_after_ms`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

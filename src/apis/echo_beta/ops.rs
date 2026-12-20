@@ -47,20 +47,17 @@ impl EchoBetaApi<'_> {
     ///
     /// `POST /echo-beta/transform` (operation `transform`).
     ///
-    /// Applies `steps` to `text` in order and returns the result, every step's output and statistics (`chars_in`, `chars_out`, `steps`). A step is an object with exactly one key: `reverse` (by Unicode scalar value), `case` (`upper`, `lower`, or `title`: first character of each whitespace-separated word uppercased, the rest lowercased), `replace` (every occurrence of `from` by `to`) or `truncate` (keep the first `max_chars` characters).
+    /// Applies `steps` to `text` in order and returns the result, every step's output and statistics (`chars_in`, `chars_out`, `steps`). A step is an object with exactly one key: `reverse` (by Unicode scalar value), `case` (`upper`, `lower`, or `title`: first character of each whitespace-separated word uppercased, the rest lowercased), `replace` (every occurrence of `from` by `to`) or `truncate` (keep the first `max_chars` characters). At most 16 steps; a `replace.from` has 1 to 64 characters.
     ///
     /// Errors:
     ///
-    /// - `TooManySteps` (400): more than 16 steps (more than 64 are a `ValidationError`).
-    /// - `EmptyPattern` (422): a `replace` step has an empty `from`; `step_index` names it.
-    /// - `ResultTooLarge` (422): a step's result is longer than 10000 characters; `step_index` names it. Steps run in order, so the first failing step decides; `TooManySteps` is checked first.
+    /// - `ValidationError` (400): the request breaks a field rule, e.g. more than 16 steps (`field` `steps`) or an empty `replace.from` (`field` `steps[<i>].replace.from`).
+    /// - `ResultTooLarge` (422): a step's result is longer than 10000 characters; `step_index` names it. Steps run in order, so the first such step decides.
     ///
     /// # Errors
     ///
     /// [`Error::Operation`] with the operation's [`TransformError`] for an error response: a declared error (below), a platform error or `Unknown`.
     ///
-    /// - [`TransformError::TooManySteps`] (status 400).
-    /// - [`TransformError::EmptyPattern`] (status 422).
     /// - [`TransformError::ResultTooLarge`] (status 422).
     ///
     /// Other [`Error`] variants on transport failure, an unexpected status or an invalid body.

@@ -5,9 +5,7 @@
 #[path = "typed_errors/shapes.rs"]
 mod shapes;
 
-use i6_api_sdk_client::apis::echo_alpha::{
-    EchoError, ForbiddenWord, OutputTooLarge, QuotaExceeded,
-};
+use i6_api_sdk_client::apis::echo_alpha::{EchoError, ForbiddenWord, QuotaExceeded};
 use i6_api_sdk_client::apis::i6::{ServiceUnavailable, ValidationError};
 use i6_api_sdk_client::{ApiError, Error, OperationError};
 use std::time::Duration;
@@ -93,14 +91,14 @@ fn retry_after_comes_from_the_hint_field() -> TestResult {
 
 #[test]
 fn header_takes_precedence_over_body_code() -> TestResult {
-    let body = br#"{"code":"Other","message":"m","max_chars":1,"requested_chars":2}"#;
-    let err = classify(422, Some("OutputTooLarge"), body);
-    let Error::Operation(EchoError::OutputTooLarge(e)) = &err else {
-        return Err(format!("expected OutputTooLarge, got {err:?}").into());
+    let body = br#"{"code":"Other","message":"m","word":"secret"}"#;
+    let err = classify(422, Some("ForbiddenWord"), body);
+    let Error::Operation(EchoError::ForbiddenWord(e)) = &err else {
+        return Err(format!("expected ForbiddenWord, got {err:?}").into());
     };
-    ensure(e.max_chars == 1 && e.requested_chars == 2, "fields")?;
+    ensure(e.word == "secret", "fields")?;
     ensure(
-        OutputTooLarge::STATUS == 422 && !OutputTooLarge::RETRYABLE,
+        ForbiddenWord::STATUS == 422 && !ForbiddenWord::RETRYABLE,
         "consts",
     )
 }

@@ -8,9 +8,8 @@ mod errors;
 mod ops;
 
 pub use dto_1::{
-    AppliedStep, Case, CaseStyle, EmptyPattern, InfoResponse, Replace, ResultTooLarge, Reverse,
-    ReverseRequest, ReverseResponse, StepKind, TooManySteps, Transform, TransformRequest,
-    TransformResponse, Truncate,
+    AppliedStep, Case, CaseStyle, InfoResponse, Replace, ResultTooLarge, Reverse, ReverseRequest,
+    ReverseResponse, StepKind, Transform, TransformRequest, TransformResponse, Truncate,
 };
 pub use errors::{InfoError, ReverseError, TransformError};
 

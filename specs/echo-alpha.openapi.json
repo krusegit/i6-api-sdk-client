@@ -11,7 +11,7 @@
       "post": {
         "operationId": "echo",
         "summary": "Echo a message",
-        "description": "Returns `message` transformed by `style` (`plain`: unchanged, `shout`: uppercase, `whisper`: lowercase) and then concatenated `repeat` times (no separator).\n\nErrors, checked in this order:\n- `QuotaExceeded` (429, retryable): `message` is exactly `trigger:quota`; `retry_after_ms` is 1000, also sent as the header `Retry-After: 1` (seconds).\n- `ForbiddenWord` (422): a word of `message` (split on non-alphanumeric characters, compared case-insensitively) is `forbidden`, `secret` or `classified`; `word` is that entry.\n- `OutputTooLarge` (422): the output would be longer than 100000 characters (`requested_chars` = characters of the styled message times `repeat`).",
+        "description": "Returns `message` transformed by `style` (`plain`: unchanged, `shout`: uppercase, `whisper`: lowercase) and then concatenated `repeat` times (no separator).\n\nErrors, checked in this order:\n- `QuotaExceeded` (429, retryable): `message` is exactly `trigger:quota`; `retry_after_ms` is 1000, also sent as the header `Retry-After: 1` (seconds).\n- `ForbiddenWord` (422): a word of `message` (split on non-alphanumeric characters, compared case-insensitively) is `forbidden`, `secret` or `classified`; `word` is that entry.\n- `ValidationError` (400) with `field` `repeat`: the output (characters of the styled message times `repeat`) would be longer than 100000 characters; `reason` states both numbers.",
         "requestBody": {
           "required": true,
           "content": {
@@ -34,7 +34,7 @@
             }
           },
           "400": {
-            "description": "Error: BadRequest | ValidationError",
+            "description": "Error: ValidationError",
             "headers": {
               "x-amzn-errortype": {
                 "description": "The error type name; equals the body's `code`.",
@@ -42,7 +42,6 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "BadRequest",
                     "ValidationError"
                   ]
                 }
@@ -51,21 +50,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BadRequest"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ValidationError"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "code",
-                    "mapping": {
-                      "BadRequest": "#/components/schemas/BadRequest",
-                      "ValidationError": "#/components/schemas/ValidationError"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -137,7 +122,7 @@
             }
           },
           "422": {
-            "description": "Error: ForbiddenWord | OutputTooLarge",
+            "description": "Error: ForbiddenWord",
             "headers": {
               "x-amzn-errortype": {
                 "description": "The error type name; equals the body's `code`.",
@@ -145,8 +130,7 @@
                 "schema": {
                   "type": "string",
                   "enum": [
-                    "ForbiddenWord",
-                    "OutputTooLarge"
+                    "ForbiddenWord"
                   ]
                 }
               }
@@ -154,21 +138,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/ForbiddenWord"
-                    },
-                    {
-                      "$ref": "#/components/schemas/OutputTooLarge"
-                    }
-                  ],
-                  "discriminator": {
-                    "propertyName": "code",
-                    "mapping": {
-                      "ForbiddenWord": "#/components/schemas/ForbiddenWord",
-                      "OutputTooLarge": "#/components/schemas/OutputTooLarge"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ForbiddenWord"
                 }
               }
             }
@@ -313,7 +283,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -331,7 +301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -486,7 +456,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -504,7 +474,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/UnknownError"
                 }
               }
             }
@@ -531,7 +501,7 @@
             "maximum": 100,
             "x-i6-format": "uint32",
             "default": 1,
-            "description": "How many times to repeat the message. The output must not exceed 100000\ncharacters (`OutputTooLarge`)."
+            "description": "How many times to repeat the message. The output must not exceed 100000\ncharacters (otherwise a `ValidationError` at `repeat`)."
           },
           "style": {
             "allOf": [
@@ -655,47 +625,6 @@
         ],
         "additionalProperties": false
       },
-      "OutputTooLarge": {
-        "type": "object",
-        "description": "The output would be longer than 100000 characters.",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "OutputTooLarge"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable message."
-          },
-          "max_chars": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0,
-            "x-i6-format": "uint64",
-            "description": "The output limit in characters (100000)."
-          },
-          "requested_chars": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0,
-            "x-i6-format": "uint64",
-            "description": "Characters the output would have: styled message characters times `repeat`."
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "max_chars",
-          "requested_chars"
-        ],
-        "additionalProperties": false,
-        "x-i6-error": {
-          "status": 422,
-          "retryable": false
-        }
-      },
       "QuotaExceeded": {
         "type": "object",
         "description": "The echo quota is exhausted: sent when the message is exactly\n`trigger:quota` (a deterministic demo trigger). Retry after `retry_after_ms`.",
@@ -732,7 +661,7 @@
       },
       "ValidationError": {
         "type": "object",
-        "description": "The request body is valid JSON but violates the operation's types or\nconstraints: a wrong type, a missing or unknown field, an unknown enum\nvalue or union variant, or a violated field rule.",
+        "description": "The request is invalid.\n\nThe body is not JSON or does not decode as the operation's request\ntype (a wrong type, a missing or unknown field, an unknown enum value\nor union variant, a violated field rule), the API rejects a value, or\nthe request as a whole is refused (a malformed target or HTTP/1.1\nrequest, cleartext where TLS is required).",
         "properties": {
           "code": {
             "type": "string",
@@ -746,7 +675,7 @@
           },
           "field": {
             "type": "string",
-            "description": "Path of the offending value (`items[2].name`; empty for the whole body)."
+            "description": "Path of the offending body value (`items[2].name`); empty for the\nbody as a whole (malformed JSON) or the request itself."
           },
           "reason": {
             "type": "string",
@@ -758,31 +687,6 @@
           "message",
           "field",
           "reason"
-        ],
-        "additionalProperties": false,
-        "x-i6-error": {
-          "status": 400,
-          "retryable": false
-        }
-      },
-      "BadRequest": {
-        "type": "object",
-        "description": "The request is malformed: the body is not valid JSON, or the target is invalid.",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "BadRequest"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable message."
-          }
-        },
-        "required": [
-          "code",
-          "message"
         ],
         "additionalProperties": false,
         "x-i6-error": {
@@ -990,9 +894,9 @@
           "retryable": false
         }
       },
-      "ApiError": {
+      "UnknownError": {
         "type": "object",
-        "description": "Error body sent with every non-2xx response.",
+        "description": "An error this document does not model: an error type the client does not know (yet) or an untyped transport rejection. Every error body starts with these members.",
         "properties": {
           "code": {
             "type": "string",

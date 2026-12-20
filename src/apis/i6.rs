@@ -6,12 +6,14 @@ use std::fmt;
 
 use serde::Deserialize;
 
-/// The request body is valid JSON but violates the operation's types or constraints: a wrong type, a missing or unknown field, an unknown enum value or union variant, or a violated field rule.
+/// The request is invalid.
+///
+/// The body is not JSON or does not decode as the operation's request type (a wrong type, a missing or unknown field, an unknown enum value or union variant, a violated field rule), the API rejects a value, or the request as a whole is refused (a malformed target or HTTP/1.1 request, cleartext where TLS is required).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct ValidationError {
     /// Human-readable message.
     pub message: String,
-    /// Path of the offending value (`items[2].name`; empty for the whole body).
+    /// Path of the offending body value (`items[2].name`); empty for the body as a whole (malformed JSON) or the request itself.
     pub field: String,
     /// What is wrong with it.
     pub reason: String,
@@ -31,28 +33,6 @@ impl fmt::Display for ValidationError {
 }
 
 impl std::error::Error for ValidationError {}
-
-/// The request is malformed: the body is not valid JSON, or the target is invalid.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct BadRequest {
-    /// Human-readable message.
-    pub message: String,
-}
-
-impl BadRequest {
-    /// HTTP status code of this error.
-    pub const STATUS: u16 = 400;
-    /// Whether retrying the same request may succeed.
-    pub const RETRYABLE: bool = false;
-}
-
-impl fmt::Display for BadRequest {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-
-impl std::error::Error for BadRequest {}
 
 /// The addressed API, route or operation does not exist.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

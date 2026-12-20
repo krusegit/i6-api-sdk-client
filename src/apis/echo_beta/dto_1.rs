@@ -46,30 +46,6 @@ pub enum CaseStyle {
     Unknown,
 }
 
-/// A `replace` step has an empty `from` pattern.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct EmptyPattern {
-    /// Human-readable message.
-    pub message: String,
-    /// Index of the offending step.
-    pub step_index: u32,
-}
-
-impl EmptyPattern {
-    /// HTTP status code of this error.
-    pub const STATUS: u16 = 422;
-    /// Whether retrying the same request may succeed.
-    pub const RETRYABLE: bool = false;
-}
-
-impl fmt::Display for EmptyPattern {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-
-impl std::error::Error for EmptyPattern {}
-
 /// Identity and uptime of the serving instance.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InfoResponse {
@@ -86,9 +62,9 @@ pub struct InfoResponse {
 /// Replace every (non-overlapping, left to right) occurrence of `from` by `to`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Replace {
-    /// The pattern, 1 to 64 characters (empty fails with `EmptyPattern`).
+    /// The pattern, 1 to 64 characters.
     ///
-    /// Max length: 64.
+    /// Min length: 1. Max length: 64.
     pub from: String,
     /// The replacement, at most 64 characters.
     ///
@@ -179,30 +155,6 @@ pub enum StepKind {
     Unknown,
 }
 
-/// The pipeline has more than 16 steps.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct TooManySteps {
-    /// Human-readable message.
-    pub message: String,
-    /// The most steps allowed (16).
-    pub max: u32,
-}
-
-impl TooManySteps {
-    /// HTTP status code of this error.
-    pub const STATUS: u16 = 400;
-    /// Whether retrying the same request may succeed.
-    pub const RETRYABLE: bool = false;
-}
-
-impl fmt::Display for TooManySteps {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-
-impl std::error::Error for TooManySteps {}
-
 /// One step: an object with exactly one key naming the step.
 ///
 /// Non-exhaustive: variants may be added to the API later; until this SDK is regenerated they decode as `Unknown`.
@@ -243,9 +195,9 @@ pub struct TransformRequest {
     ///
     /// Max length: 10000.
     pub text: String,
-    /// Steps applied in order. More than 16 fail with `TooManySteps` (more than 64 are rejected as invalid).
+    /// Steps applied in order, at most 16.
     ///
-    /// Max items: 64.
+    /// Max items: 16.
     pub steps: Vec<Transform>,
 }
 

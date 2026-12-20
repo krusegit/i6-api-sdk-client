@@ -3,10 +3,10 @@
 
 use std::fmt;
 
-use super::{EmptyPattern, ResultTooLarge, TooManySteps};
+use super::ResultTooLarge;
 use crate::apis::i6::{
-    BadGateway, BadRequest, GatewayTimeout, InternalError, NotFound, PayloadTooLarge,
-    ServiceUnavailable, UnsupportedMediaType, ValidationError,
+    BadGateway, GatewayTimeout, InternalError, NotFound, PayloadTooLarge, ServiceUnavailable,
+    UnsupportedMediaType, ValidationError,
 };
 use crate::{ApiError, OperationError};
 
@@ -82,10 +82,8 @@ impl std::error::Error for InfoError {}
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ReverseError {
-    /// The request body is valid JSON but violates the operation's types or constraints: a wrong type, a missing or unknown field, an unknown enum value or union variant, or a violated field rule.
+    /// The request is invalid.
     ValidationError(ValidationError),
-    /// The request is malformed: the body is not valid JSON, or the target is invalid.
-    BadRequest(BadRequest),
     /// The addressed API, route or operation does not exist.
     NotFound(NotFound),
     /// The request body exceeds the size limit.
@@ -108,7 +106,6 @@ impl OperationError for ReverseError {
     fn decode(error_type: &str, body: &[u8]) -> Option<Result<Self, serde_json::Error>> {
         let decoded = match error_type {
             "ValidationError" => serde_json::from_slice(body).map(Self::ValidationError),
-            "BadRequest" => serde_json::from_slice(body).map(Self::BadRequest),
             "NotFound" => serde_json::from_slice(body).map(Self::NotFound),
             "PayloadTooLarge" => serde_json::from_slice(body).map(Self::PayloadTooLarge),
             "UnsupportedMediaType" => serde_json::from_slice(body).map(Self::UnsupportedMediaType),
@@ -128,7 +125,6 @@ impl OperationError for ReverseError {
     fn status(&self) -> u16 {
         match self {
             Self::ValidationError(_) => ValidationError::STATUS,
-            Self::BadRequest(_) => BadRequest::STATUS,
             Self::NotFound(_) => NotFound::STATUS,
             Self::PayloadTooLarge(_) => PayloadTooLarge::STATUS,
             Self::UnsupportedMediaType(_) => UnsupportedMediaType::STATUS,
@@ -145,7 +141,6 @@ impl fmt::Display for ReverseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::ValidationError(error) => write!(f, "ValidationError: {error}"),
-            Self::BadRequest(error) => write!(f, "BadRequest: {error}"),
             Self::NotFound(error) => write!(f, "NotFound: {error}"),
             Self::PayloadTooLarge(error) => write!(f, "PayloadTooLarge: {error}"),
             Self::UnsupportedMediaType(error) => write!(f, "UnsupportedMediaType: {error}"),
@@ -167,16 +162,10 @@ impl std::error::Error for ReverseError {}
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TransformError {
-    /// The pipeline has more than 16 steps.
-    TooManySteps(TooManySteps),
-    /// A `replace` step has an empty `from` pattern.
-    EmptyPattern(EmptyPattern),
     /// A step's result is longer than 10000 characters (replacements could otherwise grow the text exponentially).
     ResultTooLarge(ResultTooLarge),
-    /// The request body is valid JSON but violates the operation's types or constraints: a wrong type, a missing or unknown field, an unknown enum value or union variant, or a violated field rule.
+    /// The request is invalid.
     ValidationError(ValidationError),
-    /// The request is malformed: the body is not valid JSON, or the target is invalid.
-    BadRequest(BadRequest),
     /// The addressed API, route or operation does not exist.
     NotFound(NotFound),
     /// The request body exceeds the size limit.
@@ -198,11 +187,8 @@ pub enum TransformError {
 impl OperationError for TransformError {
     fn decode(error_type: &str, body: &[u8]) -> Option<Result<Self, serde_json::Error>> {
         let decoded = match error_type {
-            "TooManySteps" => serde_json::from_slice(body).map(Self::TooManySteps),
-            "EmptyPattern" => serde_json::from_slice(body).map(Self::EmptyPattern),
             "ResultTooLarge" => serde_json::from_slice(body).map(Self::ResultTooLarge),
             "ValidationError" => serde_json::from_slice(body).map(Self::ValidationError),
-            "BadRequest" => serde_json::from_slice(body).map(Self::BadRequest),
             "NotFound" => serde_json::from_slice(body).map(Self::NotFound),
             "PayloadTooLarge" => serde_json::from_slice(body).map(Self::PayloadTooLarge),
             "UnsupportedMediaType" => serde_json::from_slice(body).map(Self::UnsupportedMediaType),
@@ -221,11 +207,8 @@ impl OperationError for TransformError {
 
     fn status(&self) -> u16 {
         match self {
-            Self::TooManySteps(_) => TooManySteps::STATUS,
-            Self::EmptyPattern(_) => EmptyPattern::STATUS,
             Self::ResultTooLarge(_) => ResultTooLarge::STATUS,
             Self::ValidationError(_) => ValidationError::STATUS,
-            Self::BadRequest(_) => BadRequest::STATUS,
             Self::NotFound(_) => NotFound::STATUS,
             Self::PayloadTooLarge(_) => PayloadTooLarge::STATUS,
             Self::UnsupportedMediaType(_) => UnsupportedMediaType::STATUS,
@@ -241,11 +224,8 @@ impl OperationError for TransformError {
 impl fmt::Display for TransformError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::TooManySteps(error) => write!(f, "TooManySteps: {error}"),
-            Self::EmptyPattern(error) => write!(f, "EmptyPattern: {error}"),
             Self::ResultTooLarge(error) => write!(f, "ResultTooLarge: {error}"),
             Self::ValidationError(error) => write!(f, "ValidationError: {error}"),
-            Self::BadRequest(error) => write!(f, "BadRequest: {error}"),
             Self::NotFound(error) => write!(f, "NotFound: {error}"),
             Self::PayloadTooLarge(error) => write!(f, "PayloadTooLarge: {error}"),
             Self::UnsupportedMediaType(error) => write!(f, "UnsupportedMediaType: {error}"),

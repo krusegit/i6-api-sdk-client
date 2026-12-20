@@ -155,9 +155,9 @@ exposed.
 
 Each operation has its own error enum `<Operation>Error` (e.g.
 `echo_alpha::EchoError`) with one variant per error type it can return:
-first the API's declared errors (`ForbiddenWord`, `OutputTooLarge`,
-`QuotaExceeded`, ordered by status and name), then the applicable platform
-errors from `apis::i6` (`ValidationError`, `BadRequest`, `NotFound`,
+first the API's declared errors (`ForbiddenWord`, `QuotaExceeded`, ordered
+by status; an operation has at most one error type per HTTP status), then the
+applicable platform errors from `apis::i6` (`ValidationError`, `NotFound`,
 `PayloadTooLarge`, `UnsupportedMediaType`, `InternalError`, `BadGateway`,
 `ServiceUnavailable`, `GatewayTimeout`; `GET`/`DELETE` operations have no
 body-related ones), then `Unknown(ApiError)`. Every error struct carries its
