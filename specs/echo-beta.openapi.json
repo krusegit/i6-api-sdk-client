@@ -1328,7 +1328,7 @@
           "code",
           "message"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     }
   }
