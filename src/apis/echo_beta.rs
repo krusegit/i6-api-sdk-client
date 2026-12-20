@@ -13,7 +13,6 @@ const API: &str = "echo-beta";
 
 /// Identity and uptime of the serving instance.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct InfoResponse {
     /// API name.
     pub name: String,
@@ -27,7 +26,6 @@ pub struct InfoResponse {
 
 /// Text to reverse.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ReverseRequest {
     /// Text to reverse (by Unicode scalar value), at most 10000 characters.
     ///
@@ -46,7 +44,6 @@ pub struct ReverseRequest {
 
 /// Reversed text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ReverseResponse {
     /// The reversed (optionally uppercased) text.
     pub reversed: String,

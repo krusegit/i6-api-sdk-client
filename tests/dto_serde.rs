@@ -65,15 +65,6 @@ fn optional_fields_default_when_missing() {
 }
 
 #[test]
-fn unknown_fields_are_rejected() {
-    let err = serde_json::from_value::<echo_alpha::EchoRequest>(json!({
-        "message": "m", "extra": 1
-    }))
-    .unwrap_err();
-    assert!(err.to_string().contains("unknown field"), "{err}");
-}
-
-#[test]
 fn missing_required_fields_are_rejected() {
     let err =
         serde_json::from_value::<echo_beta::ReverseRequest>(json!({"text": "t"})).unwrap_err();

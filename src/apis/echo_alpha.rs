@@ -13,7 +13,6 @@ const API: &str = "echo-alpha";
 
 /// Message to echo back.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct EchoRequest {
     /// Text to echo, at most 10000 characters.
     ///
@@ -28,7 +27,6 @@ pub struct EchoRequest {
 
 /// Echoed message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct EchoResponse {
     /// The message repeated `repeated` times.
     pub message: String,
@@ -42,7 +40,6 @@ pub struct EchoResponse {
 
 /// Identity and uptime of the serving instance.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct InfoResponse {
     /// API name.
     pub name: String,

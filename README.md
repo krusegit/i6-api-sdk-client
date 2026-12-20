@@ -80,7 +80,7 @@ Every operation is reached as `client.<api>().<operationId>(..)` and maps to
 | `Error::Transport` | connection, timeout or protocol failure (`reqwest::Error`) |
 | `Error::Api { status, code, message }` | non-200 response carrying the i6 envelope `{"error":{"code","message"}}` |
 | `Error::UnexpectedStatus { status, body }` | non-200 response without a decodable envelope |
-| `Error::Decode` | 200 response that does not match the DTO (DTOs reject unknown fields) |
+| `Error::Decode` | 200 response that does not match the DTO (a missing required field or a wrong type; unknown fields are ignored so that newer servers can add fields) |
 | `Error::InvalidBaseUrl` | the base URL is not a plain `http://` URL (`https://` is rejected) |
 
 You can pass your own `reqwest::Client` through `I6Client::builder(..).http_client(..)`.

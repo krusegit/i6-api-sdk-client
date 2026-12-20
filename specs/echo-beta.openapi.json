@@ -23,8 +23,18 @@
               }
             }
           },
-          "default": {
-            "description": "Error: any non-200 status, with the i6 error envelope",
+          "4XX": {
+            "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error: the i6 error body `{\"code\",\"message\"}`",
             "content": {
               "application/json": {
                 "schema": {
@@ -62,8 +72,18 @@
               }
             }
           },
-          "default": {
-            "description": "Error: any non-200 status, with the i6 error envelope",
+          "4XX": {
+            "description": "Error: the i6 error body `{\"code\",\"message\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error: the i6 error body `{\"code\",\"message\"}`",
             "content": {
               "application/json": {
                 "schema": {
@@ -182,20 +202,7 @@
       },
       "ApiError": {
         "type": "object",
-        "description": "Error envelope sent with every non-200 response.",
-        "properties": {
-          "error": {
-            "$ref": "#/components/schemas/ApiErrorBody"
-          }
-        },
-        "required": [
-          "error"
-        ],
-        "additionalProperties": false
-      },
-      "ApiErrorBody": {
-        "type": "object",
-        "description": "The error inside the envelope.",
+        "description": "Error body sent with every non-2xx response.",
         "properties": {
           "code": {
             "type": "string",

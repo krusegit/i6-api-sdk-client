@@ -157,12 +157,23 @@ async fn decodes_error_envelope() {
     }
 }
 
+/// A newer server may add response fields: the client ignores them.
 #[tokio::test]
-async fn unknown_response_field_is_decode_error() {
+async fn unknown_response_field_is_ignored() -> Result<(), Box<dyn std::error::Error>> {
     let (base, _log) = start_server().await;
-    let client = I6Client::new(&base).unwrap();
-    let err = client.echo_alpha().info().await.unwrap_err();
-    assert!(matches!(err, Error::Decode(_)), "got {err:?}");
+    let client = I6Client::new(&base)?;
+    let info = client.echo_alpha().info().await?;
+    let expected = echo_alpha::InfoResponse {
+        name: "echo-alpha".to_owned(),
+        version: "0.1.0".to_owned(),
+        instance: "a1".to_owned(),
+        uptime_ms: 1,
+    };
+    if info == expected {
+        Ok(())
+    } else {
+        Err(format!("got {info:?}").into())
+    }
 }
 
 #[tokio::test]

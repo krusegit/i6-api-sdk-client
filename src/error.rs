@@ -9,8 +9,8 @@ use serde::Deserialize;
 pub enum Error {
     /// The HTTP request could not be sent or the response could not be read.
     Transport(reqwest::Error),
-    /// The platform answered with an i6 error envelope
-    /// (`{"error":{"code":"...","message":"..."}}`).
+    /// The platform answered with an i6 error body (`{"code":"...","message":"..."}`;
+    /// the older nested form `{"error":{"code":"...","message":"..."}}` is accepted too).
     Api {
         /// HTTP status code of the response.
         status: u16,
@@ -19,7 +19,7 @@ pub enum Error {
         /// Human-readable error message.
         message: String,
     },
-    /// A non-200 response whose body is not an i6 error envelope.
+    /// A non-200 response whose body is not an i6 error body.
     UnexpectedStatus {
         /// HTTP status code of the response.
         status: u16,
@@ -35,11 +35,11 @@ pub enum Error {
 impl Error {
     /// Builds the error for a non-200 response from its status and body.
     pub(crate) fn from_response(status: u16, body: &[u8]) -> Self {
-        match serde_json::from_slice::<Envelope>(body) {
-            Ok(envelope) => Self::Api {
+        match serde_json::from_slice::<ErrorBody>(body) {
+            Ok(ErrorBody::Flat(error) | ErrorBody::Nested { error }) => Self::Api {
                 status,
-                code: envelope.error.code,
-                message: envelope.error.message,
+                code: error.code,
+                message: error.message,
             },
             Err(_) => Self::UnexpectedStatus {
                 status,
@@ -86,15 +86,20 @@ impl std::error::Error for Error {
     }
 }
 
-/// The i6 error envelope (extra fields are tolerated for forward compatibility).
+/// An i6 error body, flat (current) or nested in `error` (older platforms).
+/// Extra fields are tolerated for forward compatibility.
 #[derive(Deserialize)]
-struct Envelope {
-    error: EnvelopeError,
+#[serde(untagged)]
+enum ErrorBody {
+    /// `{"code","message"}`.
+    Flat(CodeMessage),
+    /// `{"error":{"code","message"}}`.
+    Nested { error: CodeMessage },
 }
 
-/// Body of the i6 error envelope.
+/// The fields of an i6 error.
 #[derive(Deserialize)]
-struct EnvelopeError {
+struct CodeMessage {
     code: String,
     message: String,
 }
@@ -104,16 +109,20 @@ mod tests {
     use super::Error;
 
     #[test]
-    fn decodes_envelope() {
-        let body = br#"{"error":{"code":"not_found","message":"no such route"}}"#;
-        let err = Error::from_response(404, body);
-        assert!(
-            matches!(&err, Error::Api { status: 404, code, message }
-                if code == "not_found" && message == "no such route"),
-            "unexpected {err:?}"
-        );
-        assert_eq!(err.status(), Some(404), "status is exposed");
-        assert_eq!(err.to_string(), "api error 404 (not_found): no such route");
+    fn decodes_flat_and_nested_bodies() {
+        for body in [
+            &br#"{"code":"not_found","message":"no such route"}"#[..],
+            br#"{"error":{"code":"not_found","message":"no such route"}}"#,
+        ] {
+            let err = Error::from_response(404, body);
+            assert!(
+                matches!(&err, Error::Api { status: 404, code, message }
+                    if code == "not_found" && message == "no such route"),
+                "unexpected {err:?}"
+            );
+            assert_eq!(err.status(), Some(404), "status is exposed");
+            assert_eq!(err.to_string(), "api error 404 (not_found): no such route");
+        }
     }
 
     #[test]
@@ -126,18 +135,24 @@ mod tests {
     }
 
     #[test]
-    fn tolerates_extra_envelope_fields() {
-        let body = br#"{"error":{"code":"x","message":"y","extra":1},"trace":"t"}"#;
-        let err = Error::from_response(400, body);
-        assert!(matches!(err, Error::Api { status: 400, .. }), "{err:?}");
+    fn tolerates_extra_fields() {
+        for body in [
+            &br#"{"code":"x","message":"y","trace":"t"}"#[..],
+            br#"{"error":{"code":"x","message":"y","extra":1},"trace":"t"}"#,
+        ] {
+            let err = Error::from_response(400, body);
+            assert!(matches!(err, Error::Api { status: 400, .. }), "{err:?}");
+        }
     }
 
     #[test]
-    fn envelope_without_message_is_unexpected() {
-        let err = Error::from_response(400, br#"{"error":{"code":"x"}}"#);
-        assert!(
-            matches!(err, Error::UnexpectedStatus { status: 400, .. }),
-            "{err:?}"
-        );
+    fn body_without_message_is_unexpected() {
+        for body in [&br#"{"code":"x"}"#[..], br#"{"error":{"code":"x"}}"#] {
+            let err = Error::from_response(400, body);
+            assert!(
+                matches!(err, Error::UnexpectedStatus { status: 400, .. }),
+                "{err:?}"
+            );
+        }
     }
 }
