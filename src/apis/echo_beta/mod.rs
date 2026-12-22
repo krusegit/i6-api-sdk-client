@@ -4,13 +4,15 @@
 //! Proof-of-concept upstream API: reverses text and echoes tags, and applies transformation pipelines.
 
 mod dto_1;
+mod dto_2;
 mod errors;
 mod ops;
 
 pub use dto_1::{
     AppliedStep, Case, CaseStyle, InfoResponse, Replace, ResultTooLarge, Reverse, ReverseRequest,
-    ReverseResponse, StepKind, Transform, TransformRequest, TransformResponse, Truncate,
+    ReverseResponse, StepKind, Transform, TransformRequest,
 };
+pub use dto_2::{TransformResponse, Truncate};
 pub use errors::{InfoError, ReverseError, TransformError};
 
 use crate::I6Client;

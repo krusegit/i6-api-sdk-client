@@ -24,6 +24,32 @@ pub struct EchoRequest {
     pub style: Option<EchoStyle>,
 }
 
+impl EchoRequest {
+    /// Creates it from its required fields; the optional ones are unset.
+    #[must_use]
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            repeat: None,
+            style: None,
+        }
+    }
+
+    /// Sets the optional field `repeat`.
+    #[must_use]
+    pub const fn repeat(mut self, value: u32) -> Self {
+        self.repeat = Some(value);
+        self
+    }
+
+    /// Sets the optional field `style`.
+    #[must_use]
+    pub const fn style(mut self, value: EchoStyle) -> Self {
+        self.style = Some(value);
+        self
+    }
+}
+
 /// Echoed message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EchoResponse {

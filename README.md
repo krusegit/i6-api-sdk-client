@@ -39,35 +39,24 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
 
 ```rust,no_run
-use std::time::Duration;
-
 use i6_api_sdk_client::apis::echo_alpha::{EchoError, EchoRequest, EchoStyle};
-use i6_api_sdk_client::apis::echo_beta::ReverseRequest;
-use i6_api_sdk_client::header::{HeaderName, HeaderValue};
+use i6_api_sdk_client::apis::echo_beta::{CaseStyle, Transform, TransformRequest};
 use i6_api_sdk_client::{Error, I6Client};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Simple form: I6Client::new("https://localhost:8443")?
-    let client = I6Client::builder("https://localhost:8443")
-        .timeout(Duration::from_secs(5))
-        .default_header(
-            HeaderName::from_static("x-request-id"),
-            HeaderValue::from_static("demo-1"),
-        )
-        .build()?;
+    let client = I6Client::from_env()?;
 
-    let echoed = client
-        .echo_alpha()
-        .echo(&EchoRequest { message: "hi".to_owned(), repeat: Some(3), style: None })
-        .await?;
-    println!("{} (served by {})", echoed.message, echoed.served_by);
+    let request = EchoRequest::new("hi").repeat(3);
+    let reply = client.echo_alpha().echo(&request).await?;
+    println!("{} (served by {})", reply.message, reply.served_by);
 
-    let request = EchoRequest {
-        message: "a secret".to_owned(),
-        repeat: None,
-        style: Some(EchoStyle::Shout),
-    };
+    let steps = [Transform::replace("a", "b"), Transform::case(CaseStyle::Upper)];
+    let request = TransformRequest::new("banana", steps);
+    let reply = client.echo_beta().transform(&request).await?;
+    println!("{}", reply.result);
+
+    let request = EchoRequest::new("a secret").style(EchoStyle::Shout);
     match client.echo_alpha().echo(&request).await {
         Ok(reply) => println!("{}", reply.message),
         Err(Error::Operation(EchoError::ForbiddenWord(error))) => {
@@ -79,23 +68,52 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Err(error @ Error::Operation(_)) => eprintln!("HTTP {:?}: {error}", error.status()),
         Err(other) => return Err(other.into()),
     }
-
-    let request = ReverseRequest {
-        text: "hello".to_owned(),
-        tags: vec!["demo".to_owned()],
-        uppercase: Some(true),
-    };
-    match client.echo_beta().reverse(&request).await {
-        Ok(reply) => println!("{}", reply.reversed),
-        Err(Error::Operation(error)) => eprintln!("{error}"),
-        Err(other) => return Err(other.into()),
-    }
     Ok(())
 }
 ```
 
+`I6Client::from_env()` reads the base URL from `I6_BASE_URL`; unset or empty
+means `https://localhost:8443`. `I6Client::new(url)` takes it as an argument, and
+the builder also sets a timeout and default headers:
+
+```rust,no_run
+# fn demo() -> Result<(), i6_api_sdk_client::Error> {
+use std::time::Duration;
+
+use i6_api_sdk_client::I6Client;
+use i6_api_sdk_client::header::{HeaderName, HeaderValue};
+
+let client = I6Client::builder("https://localhost:8443")
+    .timeout(Duration::from_secs(5))
+    .default_header(
+        HeaderName::from_static("x-request-id"),
+        HeaderValue::from_static("demo-1"),
+    )
+    .build()?;
+# Ok(())
+# }
+```
+
 Every operation is reached as `client.<api>().<operationId>(..)` and maps to
 `<METHOD> <base>/<api-name><path>` on the proxy.
+
+### Building requests
+
+Types used in requests come with constructors, so optional fields never have to
+be spelled out:
+
+- structs: `T::new(..)` takes the required fields in order (strings as
+  `impl Into<String>`, lists as `impl Into<Vec<_>>`), and each optional field has a
+  chainable setter: `EchoRequest::new("hi").repeat(3)`;
+- unions: one constructor per variant taking the required fields of its struct:
+  `Transform::replace("a", "b")`, `Transform::reverse()`. To set optional fields of
+  such a struct, build it and wrap it:
+  `Transform::Replace(Replace::new("a", "b"))`.
+
+All fields are public, so struct literals work as well. They are the only way
+where a constructor or setter would be unclear and is left out: `new` with more
+than 7 arguments, more than 3 `bool`s or names one letter apart, and names of
+standard trait methods (`clone`, `add`).
 
 ### Trusting the development CA
 
@@ -151,7 +169,7 @@ same `retry_after()`), else `None`. The response also sends the hint as
 clients; the SDK reads the more precise body field. A delay sent only as a
 header (the proxy's own `503 ServiceUnavailable` has `Retry-After: 1`) is not
 exposed.
-`I6Client::new` and the builder return `Error` (= `Error<Infallible>`).
+`I6Client::new`, `I6Client::from_env` and the builder return `Error` (= `Error<Infallible>`).
 
 Each operation has its own error enum `<Operation>Error` (e.g.
 `echo_alpha::EchoError`) with one variant per error type it can return:
@@ -175,7 +193,7 @@ fields (e.g. `ForbiddenWord::word`) plus `message`, and the constants
 
 - **String enums** (`EchoStyle`, `CaseStyle`, `StepKind`) are Rust enums with
   snake_case wire values (`EchoStyle::Shout` is `"shout"`). Request fields with
-  a server-side default are `Option<_>` (`EchoRequest::style: None` means
+  a server-side default are optional (an unset `EchoRequest::style` means
   `plain`).
 - **Unions** (`echo_beta::Transform`) are externally tagged: an object with
   exactly one key naming the variant, `{"replace":{"from":"a","to":"b"}}` is

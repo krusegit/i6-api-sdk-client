@@ -39,6 +39,41 @@ fn optional_fields_are_serialized_when_some() {
     );
 }
 
+/// Constructors and setters build what the struct literals do.
+#[test]
+fn constructors_equal_struct_literals() {
+    use echo_beta::{Case, CaseStyle, Replace, Reverse, Transform, TransformRequest, Truncate};
+
+    let literal = echo_alpha::EchoRequest {
+        message: "hi".to_owned(),
+        repeat: Some(2),
+        style: None,
+    };
+    assert_eq!(echo_alpha::EchoRequest::new("hi").repeat(2), literal);
+
+    let steps = [
+        Transform::replace("a", String::from("b")),
+        Transform::case(CaseStyle::Upper),
+        Transform::reverse(),
+        Transform::truncate(5),
+    ];
+    let request = TransformRequest {
+        text: "abc".to_owned(),
+        steps: vec![
+            Transform::Replace(Replace {
+                from: "a".to_owned(),
+                to: "b".to_owned(),
+            }),
+            Transform::Case(Case {
+                style: CaseStyle::Upper,
+            }),
+            Transform::Reverse(Reverse {}),
+            Transform::Truncate(Truncate { max_chars: 5 }),
+        ],
+    };
+    assert_eq!(TransformRequest::new("abc", steps), request);
+}
+
 #[test]
 fn round_trips() {
     let response = echo_beta::ReverseResponse {

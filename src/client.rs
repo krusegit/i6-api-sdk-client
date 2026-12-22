@@ -1,5 +1,6 @@
 //! The hand-written HTTP core shared by all generated API modules.
 
+use std::ffi::OsString;
 use std::time::Duration;
 
 use reqwest::header::{ACCEPT, HeaderMap, HeaderName, HeaderValue};
@@ -11,6 +12,12 @@ use crate::{Error, OperationError};
 
 /// Response header carrying the error type name (AWS restJson1 convention).
 const ERROR_TYPE_HEADER: &str = "x-amzn-errortype";
+
+/// Environment variable with the base URL for [`I6Client::from_env`].
+const BASE_URL_VAR: &str = "I6_BASE_URL";
+
+/// Base URL of a local platform, used by [`I6Client::from_env`] by default.
+const DEFAULT_BASE_URL: &str = "https://localhost:8443";
 
 /// Client for the i6 proxy.
 ///
@@ -39,6 +46,16 @@ impl I6Client {
     /// [`Error::Transport`] if the HTTP client cannot be built.
     pub fn new(base_url: &str) -> Result<Self, Error> {
         Self::builder(base_url).build()
+    }
+
+    /// Creates a client for the proxy at the URL in the environment variable
+    /// `I6_BASE_URL`, or at `https://localhost:8443` if it is unset or empty.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`I6Client::new`].
+    pub fn from_env() -> Result<Self, Error> {
+        Self::new(&base_url_or_default(std::env::var_os(BASE_URL_VAR)))
     }
 
     /// Starts building a client for the proxy at `base_url`.
@@ -164,6 +181,14 @@ impl I6ClientBuilder {
     }
 }
 
+/// `value` (of [`BASE_URL_VAR`]), or [`DEFAULT_BASE_URL`] if unset or empty.
+fn base_url_or_default(value: Option<OsString>) -> String {
+    value.filter(|url| !url.is_empty()).map_or_else(
+        || DEFAULT_BASE_URL.to_owned(),
+        |url| url.to_string_lossy().into_owned(),
+    )
+}
+
 /// Checks that `raw` is an `https://` or `http://` URL with a host and no credentials,
 /// query or fragment, and returns it without a trailing slash.
 fn normalize_base_url(raw: &str) -> Result<String, Error> {
@@ -186,7 +211,7 @@ fn normalize_base_url(raw: &str) -> Result<String, Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{I6Client, normalize_base_url};
+    use super::{I6Client, base_url_or_default, normalize_base_url};
     use crate::Error;
     use crate::header::{HeaderName, HeaderValue};
     use std::time::Duration;
@@ -224,6 +249,20 @@ mod tests {
                 "{raw:?} must be rejected"
             );
         }
+    }
+
+    #[test]
+    fn base_url_comes_from_the_environment_or_is_local() {
+        let chosen = |value: Option<&str>| base_url_or_default(value.map(Into::into));
+        assert_eq!(chosen(None), "https://localhost:8443", "unset");
+        assert_eq!(chosen(Some("")), "https://localhost:8443", "empty");
+        assert_eq!(chosen(Some("http://host:1/gw")), "http://host:1/gw", "set");
+        let client = I6Client::new(&chosen(None)).unwrap();
+        assert_eq!(client.base_url(), "https://localhost:8443", "valid default");
+        assert!(
+            I6Client::new(&chosen(Some("localhost:8443"))).is_err(),
+            "a bad value is an error, not the default"
+        );
     }
 
     #[test]

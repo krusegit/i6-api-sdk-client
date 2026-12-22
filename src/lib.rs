@@ -16,12 +16,18 @@
 //! Errors are identified by the `x-amzn-errortype` response header, falling
 //! back to the `code` member of the JSON error body.
 //!
+//! [`I6Client::from_env`] reads the base URL from `I6_BASE_URL` (default
+//! `https://localhost:8443`); [`I6Client::new`] and [`I6Client::builder`] take it
+//! as an argument. Request types have a `new` with the required fields and a
+//! setter per optional field, unions a constructor per variant
+//! (`Transform::replace("a", "b")`); their fields are public too.
+//!
 //! ```no_run
 //! use i6_api_sdk_client::{I6Client, apis::echo_alpha::EchoRequest};
 //!
 //! # async fn demo() -> Result<(), Box<dyn std::error::Error>> {
-//! let client = I6Client::new("https://localhost:8443")?;
-//! let request = EchoRequest { message: "hi".to_owned(), repeat: Some(2), style: None };
+//! let client = I6Client::from_env()?;
+//! let request = EchoRequest::new("hi").repeat(2);
 //! let response = client.echo_alpha().echo(&request).await?;
 //! assert_eq!(response.message, "hihi", "echo repeats the message");
 //! # Ok(())
